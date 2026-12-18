@@ -1,6 +1,8 @@
 {
     "include": [
-        "./src/**/*.ts"
+        "src/**/*.ts",
+        "test/**/*.ts",
+        "eslint.config.ts"
     ],
     "exclude": [
         "node_modules",
@@ -10,18 +12,21 @@
         "exactOptionalPropertyTypes": true,
         "forceConsistentCasingInFileNames": true,
         "lib": [
-            "DOM",
             "ES2022"
         ],
         "module": "NodeNext",
         "esModuleInterop": true,
         "strict": true,
-        "target":"ES2022",
-        "jsx": "preserve",
+        "target": "ES2022",
         "outDir": "./dist",
         "moduleResolution": "nodenext",
         "noImplicitAny": true,
+        "noUncheckedIndexedAccess": true,
         "strictNullChecks": true,
-        "strictPropertyInitialization": true
+        "strictPropertyInitialization": true,
+        "skipLibCheck": true,
+        "types": [
+            "node"
+        ]
     }
 }

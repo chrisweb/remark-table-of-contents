@@ -1,5 +1,6 @@
 import type { Plugin } from 'unified';
-export type IHtmlAttributes = Record<string, string | number | boolean | readonly string[]>;
+import type { Root } from 'mdast';
+export type IHtmlAttributes = Record<string, string | number | boolean | readonly string[] | null | undefined>;
 export interface IMdxTocOptions {
     minDepth: number;
     maxDepth: number;
@@ -17,5 +18,6 @@ export interface IRemarkTableOfContentsOptions {
     maxDepth?: number;
     isListOrdered?: boolean;
 }
-declare const remarkTableOfContents: Plugin;
+declare const remarkTableOfContents: Plugin<[(IRemarkTableOfContentsOptions | null)?], Root>;
 export { remarkTableOfContents };
+export default remarkTableOfContents;

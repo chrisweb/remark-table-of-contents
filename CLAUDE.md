@@ -1,0 +1,89 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A published npm package (ESM only): a remark plugin that builds a table of contents from a document's headings and inserts it where a placeholder paragraph (default `%toc%`) appears. The whole plugin is `src/index.ts`. It has a default export and a named export (`remarkTableOfContents`), plus the types of its options. The README is the documentation of the options: keep it in sync when changing `IRemarkTableOfContentsOptions`.
+
+## Commands
+
+- `npm run build`: esbuild to `dist/index.js`, then tsc for `dist/index.d.ts`
+- `npm run lint`: ESLint over the repository (not the examples), warnings fail it
+- `npm run typecheck`: type check of `src/`, `test/types.ts` and the ESLint config, without touching `dist/`
+- `npm test`: build, type check, unit tests with the coverage gate (100%)
+- `npm run test-unit`: the unit tests only, against the current `dist/` (run `npm run build` first after a source change)
+- a single test: `node --test --test-name-pattern="replaces every placeholder" "test/unit/*.test.js"`
+- `npm run example-install` (once), then `npm run test-example`: builds the plugin and the next.js example, tests both examples
+- the browser for the example test: `npx playwright install chromium` (once, and after updating `playwright`)
+
+### Updating dependencies
+
+Never use `npm audit fix`, `overrides` or lock-file-only changes. Bump the versions in `package.json` and run `npm install`. If an advisory remains in an indirect package, report which dependency pulls it in. An update always includes both examples.
+
+Dev dependencies and the examples use exact versions. The runtime `dependencies` keep `^` ranges, so that users of the plugin can share those packages with their other remark plugins. A package that the source only imports types from (`mdast-util-mdx-jsx`, `mdast-util-to-hast`) is a dev dependency, unless the published `dist/index.d.ts` imports it (`unified`, `@types/mdast`).
+
+TypeScript stays on 6.0.x until `typescript-eslint` supports version 7 (its peer dependency is `typescript <6.1.0`).
+
+`c8` 12 has moderate advisories in its own dependencies (`test-exclude`, `glob`, `minimatch`). They are accepted: it is a dev dependency, and the fix npm suggests is a downgrade to c8 10.
+
+### Testing
+
+- `test/unit/`: `node:test` files that import the plugin by its package name, so they test the build in `dist/` through the `exports` of `package.json`. `helpers.js` has the pipelines: markdown or MDX in, markdown, MDX or html out. The expected values are literal strings.
+- `test/unit/ids.test.js` runs the real `rehype-slug` after the plugin and compares its ids with the links of the toc. A change to how ids get created needs a case there.
+- Coverage is measured by `c8` on `dist/index.js` and has to be 100%. Code that no test can reach gets removed, not ignored.
+- `remark-stringify` writes a list that directly follows another list with `-` instead of `*`. Put text between two lists when a test compares markdown.
+- `test/types.ts` does not run: `npm run typecheck` verifies that the published types accept every way to use the plugin.
+- `test/example/`: runs the remark example, and tests the next.js example in Chromium with Playwright (`next start` on a free port, always stopped afterwards). The hooks and tests of the browser test are inside of a `describe`: top-level `before` / `after` hooks combined with `await test()` ran the `after` hook after the first test.
+- CI (`.github/workflows/ci.yml`): lint, `npm test`, `git diff --exit-code -- dist` (the committed build must match the source), the example tests, on Node 22, 24, 26 (Ubuntu) and 26 (Windows).
+- A bug fix comes with a test that fails without the fix. To check that a new test fails against the old code, build the old source (`git stash` or `git show <commit>:dist/index.js > dist/index.js`), run the test, then restore `dist/`.
+
+### Examples
+
+- `dist/` is committed. Both examples use the build in `dist/`, not the package from npm, so a source change only shows up in them after `npm run build`. Commit the rebuilt `dist/` together with the source change.
+- Each example has its own `package.json` and lock file. The root ESLint config ignores `examples/`, the next.js example has its own `npm run lint` (without `eslint-config-next`, which blocks ESLint 10).
+- `examples/simple-remark-example`: markdown mode (`mdx: false`), `npm run start` prints the result.
+- `examples/next-js-app-dir-mdx`: MDX mode with Turbopack. Turbopack only accepts serializable options, so `next.config.mjs` references the plugins as strings (the path to `dist/index.js` and `'rehype-slug'`) and next.js loads their default exports. The dependencies of the plugin get resolved from the root `node_modules`, so the root needs an `npm install` too.
+
+## How the plugin works
+
+The options get resolved once, when the plugin is added to a processor (`??`: an option that is `undefined` or `null` uses its default). The transformer then runs these steps on the mdast tree:
+
+1. `findHeadings` first collects the footnote references (their order gives the footnote numbers), then visits all `heading` nodes. Every heading goes through `github-slugger`, also the ones outside of `minDepth` / `maxDepth`, because duplicates get numbered. A heading that already has `data.hProperties.id` keeps that id and does not go through the slugger.
+2. `createList` builds the nested mdast lists recursively: the lowest heading depth of the document is the first level, a level that a heading skips gets an empty list item. `createLinkContent` clones the content of a heading for its link, without positions, footnote references and links (no link inside of a link).
+3. Every paragraph that only contains the placeholder text gets replaced (`isPlaceholder`), whatever its parent is. Each placeholder gets its own nodes.
+4. `createToc` wraps the list in a `<nav>` and a container element (default `<aside>`).
+
+If there are no headings in range or no placeholder, the tree stays unchanged.
+
+### The ids have to match rehype-slug
+
+The plugin never adds ids to headings. `rehype-slug` does that later, from the text of the html heading. `getText` therefore returns the text a heading is going to have as html, which differs from `mdast-util-to-string`: no alt text of images, no html tags, no code of MDX expressions, but the number of a footnote reference. JSX headings (`<h2>`) get no id from `rehype-slug` and are not in the toc.
+
+### Two output modes
+
+`createToc` has two code paths that have to create the same html:
+
+- `mdx: true` (default): nested `mdxJsxFlowElement` nodes. `class` becomes `className`. The attribute values are not escaped, the JSX renderer does that.
+- `mdx: false`: flat sibling `html` nodes (opening tags, the list, closing tags). Attribute names and values get escaped with `escape-goat`.
+
+Both read the attributes through `createAttributes` (`false`, `null` and `undefined` remove an attribute, arrays get joined with spaces).
+
+## Code style
+
+ESLint enforces the style (`@stylistic`): 4 spaces, single quotes, no semicolons, one statement per line. Interface names start with an `I` (`IHtmlAttributes`). The source is linted with the type-aware `strictTypeChecked` rules, which do not allow non-null assertions.
+
+## Releases
+
+Every release follows these steps:
+
+1. Make sure there is a ticket (a GitHub issue) that explains everything that is in the release.
+2. Work on a ticket branch, never directly on `main`. Branch names are descriptive snake_case (`remake_dependencies_tests_ci`), commit messages start with the ticket number (`#3 add tests`).
+3. Merge into `main` only when everything is fully tested, for a stable release. For a beta release, merge into the `beta` branch.
+4. The user publishes the releases on npm manually: never run `npm publish`. A beta gets published with `npm publish --tag beta`.
+5. After a release, publish a release note on GitHub with its releases tool (`gh release create`, the tags have no `v` prefix).
+6. When the stable release is done, mark the ticket as resolved, with a reference to the PR.
+
+In the PR description, refer to the ticket with `refs #N`, not `closes #N`: GitHub closes a ticket as soon as a PR with `closes #N` gets merged into `main`, which is before the release is done.
+
+Before a release, compare the new build with the published version on real documents: the output has to be identical, except for the intended changes.

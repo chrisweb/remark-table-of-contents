@@ -6,7 +6,11 @@ this is a demo using the [next.js framework](https://github.com/vercel/next.js/)
 
 in the `/app` directory there is `page.mdx` file with some content to test the **remark table of contents** plugin
 
-the MDX configuration, as well as the configuration for the plugin can be found in the `mdx-components.tsx` in the root folder of the example
+the MDX configuration, as well as the configuration for the plugin can be found in the `next.config.mjs` in the root folder of the example
+
+the example uses Turbopack (the default bundler of next.js), this is why the plugins are strings in the configuration: in your own project use the name of the package (`'remark-table-of-contents'`), the example uses the path to the build that is in this repository, which means that you need to build the plugin first (`npm i` and `npm run build` in the root of the repository)
+
+[rehype-slug](https://www.npmjs.com/package/rehype-slug) adds the IDs to the headings, the links of the table of contents need them
 
 ## install the dependencies
 
