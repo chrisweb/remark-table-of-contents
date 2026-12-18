@@ -18,6 +18,7 @@
         "strict": true,
         "target":"ES2022",
         "jsx": "preserve",
+        "rootDir": "./src",
         "outDir": "./dist",
         "moduleResolution": "nodenext",
         "noImplicitAny": true,

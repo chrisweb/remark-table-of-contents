@@ -191,8 +191,7 @@ const remarkTableOfContents = function plugin(options = {}) {
     if (internalOptions.mdx) {
       let navElement;
       if (internalOptions.hasNav) {
-        let navAttributesMdx = [];
-        navAttributesMdx = navAttributesSanitized.map((attribute) => {
+        const navAttributesMdx = navAttributesSanitized.map((attribute) => {
           return {
             type: "mdxJsxAttribute",
             name: attribute.name === "class" ? "className" : attribute.name,
@@ -207,8 +206,7 @@ const remarkTableOfContents = function plugin(options = {}) {
         };
       }
       if (internalOptions.hasContainer) {
-        let containerAttributesMdx = [];
-        containerAttributesMdx = containerAttributesSanitized.map((attribute) => {
+        const containerAttributesMdx = containerAttributesSanitized.map((attribute) => {
           return {
             type: "mdxJsxAttribute",
             name: attribute.name === "class" ? "className" : attribute.name,

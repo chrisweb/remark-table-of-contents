@@ -356,9 +356,7 @@ const remarkTableOfContents: Plugin = function plugin(options: IRemarkTableOfCon
             let navElement: MdxJsxFlowElement | undefined
 
             if (internalOptions.hasNav) {
-                let navAttributesMdx: MdxJsxAttribute[] = []
-
-                navAttributesMdx = navAttributesSanitized.map((attribute) => {
+                const navAttributesMdx: MdxJsxAttribute[] = navAttributesSanitized.map((attribute) => {
                     return {
                         type: 'mdxJsxAttribute',
                         name: attribute.name === 'class' ? 'className' : attribute.name,
@@ -376,9 +374,7 @@ const remarkTableOfContents: Plugin = function plugin(options: IRemarkTableOfCon
 
             if (internalOptions.hasContainer) {
 
-                let containerAttributesMdx: MdxJsxAttribute[] = []
-
-                containerAttributesMdx = containerAttributesSanitized.map((attribute) => {
+                const containerAttributesMdx: MdxJsxAttribute[] = containerAttributesSanitized.map((attribute) => {
                     return {
                         type: 'mdxJsxAttribute',
                         name: attribute.name === 'class' ? 'className' : attribute.name,

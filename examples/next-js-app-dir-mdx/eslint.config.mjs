@@ -1,18 +1,20 @@
-import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
+import { defineConfig, globalIgnores } from 'eslint/config'
+import eslintPlugin from '@eslint/js'
+import nextPlugin from '@next/eslint-plugin-next'
+import reactHooksPlugin from 'eslint-plugin-react-hooks'
+import { configs as tseslintConfigs } from 'typescript-eslint'
 
-const eslintConfig = defineConfig([
-    ...nextVitals,
-    ...nextTs,
-    // Override default ignores of eslint-config-next.
+// eslint-config-next is not used, because some of the
+// plugins it depends on don't support eslint 10 (yet)
+export default defineConfig([
     globalIgnores([
-        // Default ignores of eslint-config-next:
-        ".next/**",
-        "out/**",
-        "build/**",
-        "next-env.d.ts",
+        '.next/',
+        'out/',
+        'build/',
+        'next-env.d.ts',
     ]),
-]);
-
-export default eslintConfig;
+    eslintPlugin.configs.recommended,
+    ...tseslintConfigs.recommended,
+    reactHooksPlugin.configs.flat['recommended-latest'],
+    nextPlugin.configs['core-web-vitals'],
+])
