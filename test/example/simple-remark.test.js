@@ -31,7 +31,7 @@ await test('the remark example prints its document with the toc', async () => {
 
 </aside>
 
-<article>
+</article>
 
 `)
 })

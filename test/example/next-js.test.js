@@ -18,7 +18,9 @@ describe('next.js example', () => {
         example = await startExample()
         browser = await chromium.launch()
         page = await browser.newPage()
-        page.on('pageerror', (error) => { problems.push(`page error: ${error.message}`) })
+        page.on('pageerror', (error) => {
+            problems.push(`page error: ${error.message}`)
+        })
         page.on('console', (message) => {
             if (message.type() === 'error') {
                 problems.push(`console error: ${message.text()}`)

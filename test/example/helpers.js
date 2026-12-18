@@ -11,7 +11,9 @@ const findFreePort = () => {
         server.once('error', reject)
         server.listen(0, '127.0.0.1', () => {
             const { port } = server.address()
-            server.close(() => { resolve(port) })
+            server.close(() => {
+                resolve(port)
+            })
         })
     })
 }
@@ -23,7 +25,9 @@ const isListening = (port) => {
             socket.destroy()
             resolve(true)
         })
-        socket.once('error', () => { resolve(false) })
+        socket.once('error', () => {
+            resolve(false)
+        })
     })
 }
 
@@ -32,7 +36,9 @@ const waitFor = async (condition, description) => {
         if (await condition()) {
             return
         }
-        await new Promise((resolve) => { setTimeout(resolve, 100) })
+        await new Promise((resolve) => {
+            setTimeout(resolve, 100)
+        })
     }
     throw new Error(`timeout: ${description}`)
 }
@@ -50,9 +56,15 @@ export const startExample = async () => {
         cwd: exampleFolder,
         stdio: ['ignore', 'pipe', 'pipe'],
     })
-    server.stdout.on('data', (data) => { output += String(data) })
-    server.stderr.on('data', (data) => { output += String(data) })
-    server.once('exit', () => { hasExited = true })
+    server.stdout.on('data', (data) => {
+        output += String(data)
+    })
+    server.stderr.on('data', (data) => {
+        output += String(data)
+    })
+    server.once('exit', () => {
+        hasExited = true
+    })
 
     const stop = async () => {
         if (!hasExited) {

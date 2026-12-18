@@ -10,4 +10,4 @@
 
 %toc%
 
-<article>
+</article>
