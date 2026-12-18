@@ -14,7 +14,8 @@
         "test-unit": "node --test \"test/unit/*.test.js\"",
         "test-coverage": "c8 --100 --reporter lcov --reporter text npm run test-unit",
         "example-install": "npm ci --prefix examples/simple-remark-example && npm ci --prefix examples/next-js-app-dir-mdx",
-        "test-example": "npm run build && node --test --test-timeout=180000 \"test/example/*.test.js\""
+        "example-build": "npm run build --prefix examples/next-js-app-dir-mdx",
+        "test-example": "npm run build && npm run example-build && node --test --test-timeout=180000 \"test/example/*.test.js\""
     },
     "author": "chrisweb (https://chris.lu)",
     "license": "MIT",
