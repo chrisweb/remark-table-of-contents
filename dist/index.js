@@ -1,290 +1,193 @@
-import { isElement } from "hast-util-is-element";
 import { htmlEscape } from "escape-goat";
-import { visit } from "unist-util-visit";
-import { visitParents } from "unist-util-visit-parents";
+import { SKIP, visit } from "unist-util-visit";
 import Slugger from "github-slugger";
-import { toString } from "mdast-util-to-string";
-const isValidElement = (tagName) => {
-  const element = {
-    type: "element",
-    tagName,
-    children: [],
-    properties: {}
-  };
-  return isElement(element);
-};
-const sanitizeAttributes = (attributes) => {
-  const sanitizedAttributes = [];
-  for (const [name, value] of Object.entries(attributes)) {
-    const sanitizedName = htmlEscape(name);
-    if (value === false || value === void 0 || value === null) {
-      continue;
-    }
-    let sanitizedValue = "";
-    if (Array.isArray(value)) {
-      sanitizedValue = value.join(" ");
-    } else if (value === true) {
-      sanitizedValue = String(value);
-    } else if (typeof value === "string") {
-      sanitizedValue = htmlEscape(value);
-    }
-    sanitizedAttributes.push({ name: sanitizedName, value: sanitizedValue });
+const nodesWithoutText = /* @__PURE__ */ new Set(["html", "mdxFlowExpression", "mdxTextExpression"]);
+const getText = (node, footnotes) => {
+  if (node.type === "footnoteReference") {
+    return String(footnotes.indexOf(node.identifier) + 1);
   }
-  return sanitizedAttributes;
+  if ("children" in node) {
+    return node.children.map((child) => getText(child, footnotes)).join("");
+  }
+  return "value" in node && !nodesWithoutText.has(node.type) ? node.value : "";
 };
-const stringifyAttributes = (attributes) => {
-  let attributesString = "";
-  attributes.forEach((attribute) => {
-    attributesString += ` ${attribute.name}="${attribute.value}"`;
-  });
-  return attributesString;
+const getHeadingId = (heading) => {
+  const id = heading.data?.hProperties?.id;
+  return typeof id === "string" && id !== "" ? id : void 0;
 };
 const findHeadings = (tree, options) => {
+  const footnotes = [];
+  visit(tree, "footnoteReference", (node) => {
+    if (!footnotes.includes(node.identifier)) {
+      footnotes.push(node.identifier);
+    }
+  });
   const headings = [];
   const slugger = new Slugger();
   visit(tree, "heading", (node) => {
+    const id = getHeadingId(node) ?? slugger.slug(getText(node, footnotes));
     if (node.depth >= options.minDepth && node.depth <= options.maxDepth) {
-      const nodeAsString = toString(node);
-      const headingId = slugger.slug(nodeAsString);
       headings.push({
         depth: node.depth,
         children: node.children,
-        id: headingId
+        id
       });
     }
   });
   return headings;
 };
-const mdxToc = (tree, options) => {
-  const headings = findHeadings(tree, options);
-  let baseList = null;
-  if (headings.length > 0) {
-    const lowestDepth = Math.min(...headings.map((heading) => heading.depth));
-    if (lowestDepth !== 1) {
-      headings.forEach((heading) => {
-        const depthToSubstract = lowestDepth - 1;
-        heading.depth = heading.depth - depthToSubstract;
-      });
+const createLinkContent = (nodes) => {
+  return nodes.flatMap((node) => {
+    if (node.type === "footnoteReference") {
+      return [];
     }
-    baseList = createList(null, options);
-    let currentList = baseList;
-    let currentDepth = 1;
-    headings.forEach((heading) => {
-      if (heading.depth > currentDepth) {
-        while (heading.depth > currentDepth) {
-          let currentItem;
-          if (currentList.children.length === 0) {
-            currentItem = createItem(null);
-            currentList.children.push(currentItem);
-          } else {
-            currentItem = currentList.children[currentList.children.length - 1];
-          }
-          currentList = createList(currentList, options);
-          currentItem.children.push(currentList);
-          currentDepth++;
-        }
-      } else if (heading.depth < currentDepth && currentList.parent !== null) {
-        while (heading.depth < currentDepth) {
-          if (currentList.parent !== null) {
-            currentList = currentList.parent;
-            currentDepth--;
-          }
-        }
-      }
-      const listItem = createItem(heading);
-      currentList.children.push(listItem);
-    });
-  }
-  return {
-    map: baseList
-  };
+    if (node.type === "link" || node.type === "linkReference") {
+      return createLinkContent(node.children);
+    }
+    const copy = structuredClone(node);
+    delete copy.position;
+    if ("children" in copy) {
+      copy.children = createLinkContent(copy.children);
+    }
+    return [copy];
+  });
 };
-const createItem = (heading) => {
-  let listItem;
-  if (heading === null) {
-    listItem = {
-      type: "listItem",
-      spread: false,
-      children: []
-    };
-  } else {
-    const link = {
-      type: "link",
-      title: null,
-      url: "#" + heading.id,
-      children: all(heading.children)
-    };
-    const paragraph = {
-      type: "paragraph",
-      children: [link]
-    };
-    listItem = {
-      type: "listItem",
-      spread: false,
-      children: [paragraph]
-    };
-  }
-  return listItem;
-};
-const createList = (currentList, options) => {
+const createList = (headings, level, options) => {
   const list = {
     type: "list",
     ordered: options.isListOrdered,
     spread: false,
-    children: [],
-    parent: currentList
+    children: []
   };
-  return list;
-};
-const findPlaceholderParent = (root, internalOptions) => {
-  let placeholderParent = root;
-  visitParents(root, "paragraph", function(node, ancestors) {
-    if (node.children[0].type === "text" && node.children[0].value === internalOptions.placeholder) {
-      const ancestor = ancestors[ancestors.length - 1];
-      if (ancestor.type === "mdxJsxFlowElement") {
-        placeholderParent = ancestor;
-      }
-    }
-  });
-  return placeholderParent;
-};
-const remarkTableOfContents = function plugin(options = {}) {
-  return async (ast) => {
-    const root = ast;
-    const defaultOptions = {
-      mdx: true,
-      containerTagName: "aside",
-      hasContainer: true,
-      containerAttributes: {},
-      hasNav: true,
-      navAttributes: {},
-      placeholder: "%toc%",
-      minDepth: 1,
-      maxDepth: 6,
-      isListOrdered: false
-    };
-    const internalOptions = Object.assign({}, defaultOptions, options);
-    const mdxTocOptions = {
-      minDepth: internalOptions.minDepth,
-      maxDepth: internalOptions.maxDepth,
-      isListOrdered: internalOptions.isListOrdered
-    };
-    const result = mdxToc(root, mdxTocOptions);
-    const list = result.map;
-    if (list === null) {
+  let lowerHeadings = [];
+  const addLowerHeadings = () => {
+    if (lowerHeadings.length === 0) {
       return;
     }
-    const placeholderParent = findPlaceholderParent(root, internalOptions);
-    const index = placeholderParent.children.findIndex(
-      (node) => node.type === "paragraph" && node.children[0].type === "text" && node.children[0].value === internalOptions.placeholder
-    );
-    if (index === -1) {
-      return;
+    let item = list.children.at(-1);
+    if (item === void 0) {
+      item = {
+        type: "listItem",
+        spread: false,
+        children: []
+      };
+      list.children.push(item);
     }
-    if (!isValidElement(internalOptions.containerTagName)) {
-      return;
-    }
-    const containerAttributesSanitized = sanitizeAttributes(internalOptions.containerAttributes);
-    const navAttributesSanitized = sanitizeAttributes(internalOptions.navAttributes);
-    const children = [];
-    children.push(...placeholderParent.children.slice(0, index));
-    if (internalOptions.mdx) {
-      let navElement;
-      if (internalOptions.hasNav) {
-        const navAttributesMdx = navAttributesSanitized.map((attribute) => {
-          return {
-            type: "mdxJsxAttribute",
-            name: attribute.name === "class" ? "className" : attribute.name,
-            value: attribute.value
-          };
-        });
-        navElement = {
-          type: "mdxJsxFlowElement",
-          name: "nav",
-          children: [list],
-          attributes: navAttributesMdx
-        };
-      }
-      if (internalOptions.hasContainer) {
-        const containerAttributesMdx = containerAttributesSanitized.map((attribute) => {
-          return {
-            type: "mdxJsxAttribute",
-            name: attribute.name === "class" ? "className" : attribute.name,
-            value: attribute.value
-          };
-        });
-        const containerElement = {
-          type: "mdxJsxFlowElement",
-          name: internalOptions.containerTagName,
-          children: [navElement !== void 0 ? navElement : list],
-          attributes: containerAttributesMdx
-        };
-        children.push(containerElement);
-      } else {
-        children.push(navElement !== void 0 ? navElement : list);
-      }
-    } else {
-      if (internalOptions.hasContainer) {
-        const containerAttributesHtml = stringifyAttributes(containerAttributesSanitized);
-        children.push({
-          type: "html",
-          value: `<${internalOptions.containerTagName}${containerAttributesHtml}>`
-        });
-      }
-      if (internalOptions.hasNav) {
-        const navAttributesHtml = stringifyAttributes(navAttributesSanitized);
-        children.push({
-          type: "html",
-          value: `<nav${navAttributesHtml}>`
-        });
-      }
-      children.push(list);
-      if (internalOptions.hasNav) {
-        children.push({
-          type: "html",
-          value: "</nav>"
-        });
-      }
-      if (internalOptions.hasContainer) {
-        children.push({
-          type: "html",
-          value: `</${internalOptions.containerTagName}>`
-        });
-      }
-    }
-    children.push(...placeholderParent.children.slice(index + 1));
-    placeholderParent.children = Array.prototype.concat(children);
+    item.children.push(createList(lowerHeadings, level + 1, options));
+    lowerHeadings = [];
   };
-};
-function all(nodes) {
-  const results = [];
-  let index = -1;
-  while (++index < nodes.length) {
-    const result = one(nodes[index]);
-    if (Array.isArray(result)) {
-      results.push(...result);
-    } else {
-      results.push(result);
+  for (const heading of headings) {
+    if (heading.depth > level) {
+      lowerHeadings.push(heading);
+      continue;
     }
-  }
-  return results;
-}
-function one(node) {
-  if (node.type === "footnoteReference") {
-    return [];
-  }
-  if (node.type === "link" || node.type === "linkReference") {
-    return all(node.children);
-  }
-  if ("children" in node) {
-    const { children, position: position2, ...copy2 } = node;
-    return Object.assign(structuredClone(copy2), {
-      children: all(node.children)
+    addLowerHeadings();
+    list.children.push({
+      type: "listItem",
+      spread: false,
+      children: [{
+        type: "paragraph",
+        children: [{
+          type: "link",
+          title: null,
+          url: "#" + heading.id,
+          children: createLinkContent(heading.children)
+        }]
+      }]
     });
   }
-  const { position, ...copy } = node;
-  return structuredClone(copy);
-}
+  addLowerHeadings();
+  return list;
+};
+const createAttributes = (attributes) => {
+  return Object.entries(attributes).flatMap(([name, value]) => {
+    if (value === false || value === null || value === void 0) {
+      return [];
+    }
+    return [{
+      name,
+      value: typeof value === "object" ? value.join(" ") : String(value)
+    }];
+  });
+};
+const createJsxElement = (name, attributes, child) => {
+  return {
+    type: "mdxJsxFlowElement",
+    name,
+    children: [child],
+    attributes: createAttributes(attributes).map((attribute) => {
+      return {
+        type: "mdxJsxAttribute",
+        name: attribute.name === "class" ? "className" : attribute.name,
+        value: attribute.value
+      };
+    })
+  };
+};
+const createHtmlTag = (name, attributes) => {
+  const htmlAttributes = createAttributes(attributes).map((attribute) => {
+    return ` ${htmlEscape(attribute.name)}="${htmlEscape(attribute.value)}"`;
+  });
+  return `<${name}${htmlAttributes.join("")}>`;
+};
+const createToc = (list, options) => {
+  if (options.mdx) {
+    let toc2 = list;
+    if (options.hasNav) {
+      toc2 = createJsxElement("nav", options.navAttributes, toc2);
+    }
+    if (options.hasContainer) {
+      toc2 = createJsxElement(options.containerTagName, options.containerAttributes, toc2);
+    }
+    return [toc2];
+  }
+  const toc = [list];
+  if (options.hasNav) {
+    toc.unshift({ type: "html", value: createHtmlTag("nav", options.navAttributes) });
+    toc.push({ type: "html", value: "</nav>" });
+  }
+  if (options.hasContainer) {
+    toc.unshift({ type: "html", value: createHtmlTag(options.containerTagName, options.containerAttributes) });
+    toc.push({ type: "html", value: `</${options.containerTagName}>` });
+  }
+  return toc;
+};
+const isPlaceholder = (paragraph, placeholder) => {
+  const [content, ...otherContent] = paragraph.children;
+  return content?.type === "text" && content.value === placeholder && otherContent.length === 0;
+};
+const remarkTableOfContents = (options) => {
+  const internalOptions = {
+    mdx: options?.mdx ?? true,
+    containerTagName: options?.containerTagName ?? "aside",
+    hasContainer: options?.hasContainer ?? true,
+    containerAttributes: options?.containerAttributes ?? {},
+    hasNav: options?.hasNav ?? true,
+    navAttributes: options?.navAttributes ?? {},
+    placeholder: options?.placeholder ?? "%toc%",
+    minDepth: options?.minDepth ?? 1,
+    maxDepth: options?.maxDepth ?? 6,
+    isListOrdered: options?.isListOrdered ?? false
+  };
+  return (tree) => {
+    const headings = findHeadings(tree, internalOptions);
+    if (headings.length === 0) {
+      return;
+    }
+    const firstLevel = Math.min(...headings.map((heading) => heading.depth));
+    visit(tree, "paragraph", (node, index, parent) => {
+      if (index === void 0 || parent === void 0 || !isPlaceholder(node, internalOptions.placeholder)) {
+        return;
+      }
+      const toc = createToc(createList(headings, firstLevel, internalOptions), internalOptions);
+      const siblings = parent.children;
+      siblings.splice(index, 1, ...toc);
+      return [SKIP, index + toc.length];
+    });
+  };
+};
+var index_default = remarkTableOfContents;
 export {
+  index_default as default,
   remarkTableOfContents
 };

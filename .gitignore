@@ -13,3 +13,10 @@ node_modules/
 
 # eslint cache
 .eslintcache
+
+# code coverage
+coverage/
+
+# plans (design docs and implementation plans, kept local)
+plans/
+.superpowers/

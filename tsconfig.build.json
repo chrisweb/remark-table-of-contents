@@ -1,0 +1,12 @@
+{
+    "extends": "./tsconfig.json",
+    "include": [
+        "src/**/*"
+    ],
+    "exclude": [
+        "eslint.config.ts"
+    ],
+    "compilerOptions": {
+        "rootDir": "./src"
+    }
+}

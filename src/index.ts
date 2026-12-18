@@ -1,34 +1,18 @@
-import type { Plugin, Transformer } from 'unified'
-import type { MdxJsxFlowElement, MdxJsxAttribute } from 'mdast-util-mdx-jsx'
-import type { Root, RootContent, List, ListItem, Paragraph, Link, PhrasingContent } from 'mdast'
-import type { Element } from 'hast'
-import { isElement } from 'hast-util-is-element'
+import type { Plugin } from 'unified'
+import type { BlockContent, Heading, List, Nodes, Paragraph, PhrasingContent, Root, RootContent } from 'mdast'
+import type { MdxJsxFlowElement } from 'mdast-util-mdx-jsx'
+// adds the fields that are for the conversion to html (hProperties) to the types of mdast
+import type {} from 'mdast-util-to-hast'
 import { htmlEscape } from 'escape-goat'
-import { visit } from 'unist-util-visit'
-import { visitParents } from 'unist-util-visit-parents'
+import { SKIP, visit } from 'unist-util-visit'
 import Slugger from 'github-slugger'
-import { toString } from 'mdast-util-to-string'
 
-export type IHtmlAttributes = Record<string, string | number | boolean | readonly string[]>
+export type IHtmlAttributes = Record<string, string | number | boolean | readonly string[] | null | undefined>
 
 export interface IMdxTocOptions {
     minDepth: number
     maxDepth: number
     isListOrdered: boolean
-}
-
-interface IHeadingResult {
-    depth: number
-    children: PhrasingContent[]
-    id: string
-}
-
-type Result = {
-    map: List | null
-}
-
-interface IListWithParentList extends List {
-    parent: IListWithParentList | null
 }
 
 export interface IRemarkTableOfContentsOptions {
@@ -44,7 +28,7 @@ export interface IRemarkTableOfContentsOptions {
     isListOrdered?: boolean
 }
 
-interface IRemarkTableOfContentsInternalOptions {
+interface IInternalOptions extends IMdxTocOptions {
     mdx: boolean
     containerTagName: string
     hasContainer: boolean
@@ -52,428 +36,325 @@ interface IRemarkTableOfContentsInternalOptions {
     hasNav: boolean
     navAttributes: IHtmlAttributes
     placeholder: string
-    minDepth: number
-    maxDepth: number
-    isListOrdered: boolean
 }
 
-interface ISanitizeAttributes {
+interface IHeadingResult {
+    depth: number
+    children: PhrasingContent[]
+    id: string
+}
+
+interface IAttribute {
     name: string
     value: string
 }
 
-const isValidElement = (tagName: string) => {
-    const element: Element = {
-        type: 'element',
-        tagName: tagName,
-        children: [],
-        properties: {},
+// the nodes that have a value which does not end up as
+// text in the html: raw html and the code of MDX expressions
+const nodesWithoutText = new Set(['html', 'mdxFlowExpression', 'mdxTextExpression'])
+
+// The ids of the headings get created later, by rehype-slug, which uses the
+// text of the html heading. To create the same id, this function returns
+// the text that the html of a node is going to have: the alt text of an
+// image is not text, the number of a footnote is.
+const getText = (node: Nodes, footnotes: string[]): string => {
+
+    if (node.type === 'footnoteReference') {
+        return String(footnotes.indexOf(node.identifier) + 1)
     }
 
-    // check if hast thinks the element is valid
-    return isElement(element)
-}
-
-const sanitizeAttributes = (attributes: IHtmlAttributes): ISanitizeAttributes[] => {
-
-    const sanitizedAttributes: ISanitizeAttributes[] = []
-
-    for (const [name, value] of Object.entries(attributes)) {
-
-        const sanitizedName = htmlEscape(name)
-
-        if (value === false || value === undefined || value === null) {
-            continue
-        }
-
-        let sanitizedValue = ''
-
-        if (Array.isArray(value)) {
-            sanitizedValue = value.join(' ')
-        } else if (value === true) {
-            sanitizedValue = String(value)
-        } else if (typeof value === 'string') {
-            sanitizedValue = htmlEscape(value)
-        }
-
-        sanitizedAttributes.push({ name: sanitizedName, value: sanitizedValue })
-
+    if ('children' in node) {
+        return node.children.map(child => getText(child, footnotes)).join('')
     }
 
-    return sanitizedAttributes
+    return 'value' in node && !nodesWithoutText.has(node.type) ? node.value : ''
+
 }
 
-const stringifyAttributes = (attributes: ISanitizeAttributes[]): string => {
+// the id that another plugin already gave to a heading,
+// rehype-slug keeps the id of a heading that has one
+const getHeadingId = (heading: Heading): string | undefined => {
 
-    let attributesString = ''
+    const id = heading.data?.hProperties?.id
 
-    attributes.forEach((attribute) => {
-        attributesString += ` ${attribute.name}="${attribute.value}"`
-    })
-
-    return attributesString
+    return typeof id === 'string' && id !== '' ? id : undefined
 
 }
 
 const findHeadings = (tree: Root, options: IMdxTocOptions): IHeadingResult[] => {
 
-    const headings: IHeadingResult[] = []
-    const slugger = new Slugger()
+    // footnotes are numbered in the order of their first reference
+    const footnotes: string[] = []
 
-    visit(tree, 'heading', node => {
-
-        if (node.depth >= options.minDepth && node.depth <= options.maxDepth) {
-
-            const nodeAsString = toString(node)
-            const headingId = slugger.slug(nodeAsString)
-
-            headings.push({
-                depth: node.depth,
-                children: node.children,
-                id: headingId
-            })
+    visit(tree, 'footnoteReference', (node) => {
+        if (!footnotes.includes(node.identifier)) {
+            footnotes.push(node.identifier)
         }
     })
 
-    return headings
-}
+    const headings: IHeadingResult[] = []
+    const slugger = new Slugger()
 
-const mdxToc = (tree: Root, options: IMdxTocOptions): Result => {
+    visit(tree, 'heading', (node) => {
 
-    const headings = findHeadings(tree, options)
+        // every heading goes through the slugger, also the ones that are not
+        // in the toc: when two headings have the same text the second one
+        // gets a number, the count has to be the same as in rehype-slug
+        const id = getHeadingId(node) ?? slugger.slug(getText(node, footnotes))
 
-    let baseList: IListWithParentList | null = null
-
-    if (headings.length > 0) {
-
-        const lowestDepth = Math.min(...headings.map(heading => heading.depth))
-
-        if (lowestDepth !== 1) {
-            // change the depth of each heading, make the lowest 1...
-            headings.forEach((heading) => {
-                const depthToSubstract = lowestDepth - 1
-                heading.depth = heading.depth - depthToSubstract
+        if (node.depth >= options.minDepth && node.depth <= options.maxDepth) {
+            headings.push({
+                depth: node.depth,
+                children: node.children,
+                id: id,
             })
         }
 
-        baseList = createList(null, options)
+    })
 
-        let currentList = baseList
-        let currentDepth = 1
-
-        headings.forEach((heading) => {
-
-            if (heading.depth > currentDepth) {
-
-                // create a list inside of a list items until we reach the
-                // required depth
-                while (heading.depth > currentDepth) {
-
-                    let currentItem: ListItem
-
-                    // if there is no current list item
-                    if (currentList.children.length === 0) {
-                        // create a new empty list item
-                        currentItem = createItem(null)
-                        // add new list item to current list
-                        currentList.children.push(currentItem)
-                    } else {
-                        // get the last list item from the current list
-                        currentItem = currentList.children[currentList.children.length - 1]
-                    }
-
-                    // create a new list
-                    currentList = createList(currentList, options)
-                    // add list to current list item
-                    currentItem.children.push(currentList)
-                    // increase the current depth by 1
-                    currentDepth++
-
-                }
-
-            } else if (heading.depth < currentDepth && currentList.parent !== null) {
-
-                // go back to a parent list until we reach the 
-                // required depth
-                while (heading.depth < currentDepth) {
-
-                    if (currentList.parent !== null) {
-                        // make the parent of the current list the new currentList
-                        currentList = currentList.parent
-                        // decrease the current depth by one
-                        currentDepth--
-                    }
-
-                }
-
-            }
-
-            // create a list item
-            const listItem = createItem(heading)
-
-            // add list item to list
-            currentList.children.push(listItem)
-
-        })
-
-    }
-
-    return {
-        map: baseList
-    }
+    return headings
 
 }
 
-const createItem = (heading: IHeadingResult | null): ListItem => {
+// the content of a heading as content of a toc link: without positions,
+// without footnote references and without links (the text of a link
+// stays), because a link can not be inside of another link
+const createLinkContent = (nodes: PhrasingContent[]): PhrasingContent[] => {
 
-    let listItem: ListItem
+    return nodes.flatMap((node) => {
 
-    if (heading === null) {
-
-        listItem = {
-            type: 'listItem',
-            spread: false,
-            children: []
+        if (node.type === 'footnoteReference') {
+            return []
         }
 
-    } else {
-
-        const link: Link = {
-            type: 'link',
-            title: null,
-            url: '#' + heading.id,
-            children: all(heading.children),
+        if (node.type === 'link' || node.type === 'linkReference') {
+            return createLinkContent(node.children)
         }
 
-        const paragraph: Paragraph = {
-            type: 'paragraph',
-            children: [link],
+        const copy = structuredClone(node)
+
+        delete copy.position
+
+        if ('children' in copy) {
+            copy.children = createLinkContent(copy.children)
         }
 
-        listItem = {
-            type: 'listItem',
-            spread: false,
-            children: [paragraph]
-        }
+        return [copy]
 
-    }
-
-    return listItem
+    })
 
 }
 
-const createList = (currentList: IListWithParentList | null, options: IMdxTocOptions): IListWithParentList => {
+// creates the list of a level: a heading of that level becomes an item,
+// the headings that follow it and are of a lower level become a list
+// inside of that item
+const createList = (headings: IHeadingResult[], level: number, options: IMdxTocOptions): List => {
 
-    const list: IListWithParentList = {
+    const list: List = {
         type: 'list',
         ordered: options.isListOrdered,
         spread: false,
         children: [],
-        parent: currentList,
     }
+
+    let lowerHeadings: IHeadingResult[] = []
+
+    const addLowerHeadings = () => {
+
+        if (lowerHeadings.length === 0) {
+            return
+        }
+
+        let item = list.children.at(-1)
+
+        // there is no heading of this level before the lower ones (a level
+        // got skipped), an empty list item takes its place
+        if (item === undefined) {
+            item = {
+                type: 'listItem',
+                spread: false,
+                children: [],
+            }
+            list.children.push(item)
+        }
+
+        item.children.push(createList(lowerHeadings, level + 1, options))
+        lowerHeadings = []
+
+    }
+
+    for (const heading of headings) {
+
+        if (heading.depth > level) {
+            lowerHeadings.push(heading)
+            continue
+        }
+
+        addLowerHeadings()
+
+        list.children.push({
+            type: 'listItem',
+            spread: false,
+            children: [{
+                type: 'paragraph',
+                children: [{
+                    type: 'link',
+                    title: null,
+                    url: '#' + heading.id,
+                    children: createLinkContent(heading.children),
+                }],
+            }],
+        })
+
+    }
+
+    addLowerHeadings()
 
     return list
 
 }
 
-const findPlaceholderParent = (root: Root, internalOptions: IRemarkTableOfContentsInternalOptions): Root | MdxJsxFlowElement => {
+// attributes that are false, null or undefined get removed
+const createAttributes = (attributes: IHtmlAttributes): IAttribute[] => {
 
-    let placeholderParent: Root | MdxJsxFlowElement = root
+    return Object.entries(attributes).flatMap(([name, value]) => {
 
-    visitParents(root, 'paragraph', function (node, ancestors) {
-        if (node.children[0].type === 'text' && node.children[0].value === internalOptions.placeholder) {
-            const ancestor = ancestors[ancestors.length - 1]
-            if (ancestor.type === 'mdxJsxFlowElement') {
-                placeholderParent = ancestor
-            }
-
+        if (value === false || value === null || value === undefined) {
+            return []
         }
+
+        return [{
+            name: name,
+            value: typeof value === 'object' ? value.join(' ') : String(value),
+        }]
+
     })
 
-    return placeholderParent
-
 }
 
-const remarkTableOfContents: Plugin = function plugin(options: IRemarkTableOfContentsOptions = {}): Transformer {
+const createJsxElement = (name: string, attributes: IHtmlAttributes, child: BlockContent): MdxJsxFlowElement => {
 
-    return async (ast) => {
-
-        const root = ast as Root
-
-        const defaultOptions: IRemarkTableOfContentsInternalOptions = {
-            mdx: true,
-            containerTagName: 'aside',
-            hasContainer: true,
-            containerAttributes: {},
-            hasNav: true,
-            navAttributes: {},
-            placeholder: '%toc%',
-            minDepth: 1,
-            maxDepth: 6,
-            isListOrdered: false,
-        }
-
-        const internalOptions = Object.assign({}, defaultOptions, options)
-
-        const mdxTocOptions: IMdxTocOptions = {
-            minDepth: internalOptions.minDepth,
-            maxDepth: internalOptions.maxDepth,
-            isListOrdered: internalOptions.isListOrdered,
-        }
-
-        const result = mdxToc(root, mdxTocOptions)
-
-        const list = result.map
-
-        if (list === null) {
-            return
-        }
-
-        const placeholderParent = findPlaceholderParent(root, internalOptions)
-
-        // find the placeholder index
-        const index = placeholderParent.children.findIndex(
-            (node) => node.type === 'paragraph' && node.children[0].type === 'text' && node.children[0].value === internalOptions.placeholder
-        )
-
-        if (index === -1) {
-            return
-        }
-
-        if (!isValidElement(internalOptions.containerTagName)) {
-            return
-        }
-
-        const containerAttributesSanitized = sanitizeAttributes(internalOptions.containerAttributes)
-        const navAttributesSanitized = sanitizeAttributes(internalOptions.navAttributes)
-
-        const children: RootContent[] = []
-
-        children.push(...placeholderParent.children.slice(0, index))
-
-        if (internalOptions.mdx) {
-
-            let navElement: MdxJsxFlowElement | undefined
-
-            if (internalOptions.hasNav) {
-                const navAttributesMdx: MdxJsxAttribute[] = navAttributesSanitized.map((attribute) => {
-                    return {
-                        type: 'mdxJsxAttribute',
-                        name: attribute.name === 'class' ? 'className' : attribute.name,
-                        value: attribute.value,
-                    }
-                })
-
-                navElement = {
-                    type: 'mdxJsxFlowElement',
-                    name: 'nav',
-                    children: [list],
-                    attributes: navAttributesMdx
-                }
+    // the values do not get escaped, the tool that renders
+    // the jsx (for example react) does it
+    return {
+        type: 'mdxJsxFlowElement',
+        name: name,
+        children: [child],
+        attributes: createAttributes(attributes).map((attribute) => {
+            return {
+                type: 'mdxJsxAttribute',
+                name: attribute.name === 'class' ? 'className' : attribute.name,
+                value: attribute.value,
             }
-
-            if (internalOptions.hasContainer) {
-
-                const containerAttributesMdx: MdxJsxAttribute[] = containerAttributesSanitized.map((attribute) => {
-                    return {
-                        type: 'mdxJsxAttribute',
-                        name: attribute.name === 'class' ? 'className' : attribute.name,
-                        value: attribute.value,
-                    }
-                })
-
-                const containerElement: MdxJsxFlowElement = {
-                    type: 'mdxJsxFlowElement',
-                    name: internalOptions.containerTagName,
-                    children: [navElement !== undefined ? navElement : list],
-                    attributes: containerAttributesMdx
-                }
-
-                children.push(containerElement)
-            } else {
-                children.push(navElement !== undefined ? navElement : list)
-            }
-        } else {
-            if (internalOptions.hasContainer) {
-
-                const containerAttributesHtml = stringifyAttributes(containerAttributesSanitized)
-
-                children.push({
-                    type: 'html',
-                    value: `<${internalOptions.containerTagName}${containerAttributesHtml}>`,
-                })
-            }
-            if (internalOptions.hasNav) {
-
-                const navAttributesHtml = stringifyAttributes(navAttributesSanitized)
-
-                children.push({
-                    type: 'html',
-                    value: `<nav${navAttributesHtml}>`,
-                })
-            }
-            children.push(list)
-            if (internalOptions.hasNav) {
-                children.push({
-                    type: 'html',
-                    value: '</nav>',
-                })
-            }
-            if (internalOptions.hasContainer) {
-                children.push({
-                    type: 'html',
-                    value: `</${internalOptions.containerTagName}>`,
-                })
-            }
-        }
-
-        children.push(...placeholderParent.children.slice(index + 1))
-
-        placeholderParent.children = Array.prototype.concat(children)
-
+        }),
     }
 
 }
 
-/* followingt code is a copy from mdast-util-toc */
-function all(nodes: PhrasingContent[]): PhrasingContent[] {
+const createHtmlTag = (name: string, attributes: IHtmlAttributes): string => {
 
-    const results: PhrasingContent[] = []
-    let index = -1
+    const htmlAttributes = createAttributes(attributes).map((attribute) => {
+        return ` ${htmlEscape(attribute.name)}="${htmlEscape(attribute.value)}"`
+    })
 
-    while (++index < nodes.length) {
-        const result = one(nodes[index])
+    return `<${name}${htmlAttributes.join('')}>`
 
-        if (Array.isArray(result)) {
-            results.push(...result)
-        } else {
-            results.push(result)
-        }
-    }
-
-    return results
 }
 
-function one(node: PhrasingContent): PhrasingContent[] | PhrasingContent {
-    if (node.type === 'footnoteReference') {
-        return []
+// puts the list into the nav element and the container
+const createToc = (list: List, options: IInternalOptions): BlockContent[] => {
+
+    if (options.mdx) {
+
+        let toc: BlockContent = list
+
+        if (options.hasNav) {
+            toc = createJsxElement('nav', options.navAttributes, toc)
+        }
+
+        if (options.hasContainer) {
+            toc = createJsxElement(options.containerTagName, options.containerAttributes, toc)
+        }
+
+        return [toc]
+
     }
 
-    if (node.type === 'link' || node.type === 'linkReference') {
-        return all(node.children)
+    // markdown has no elements: the opening tag, the
+    // list and the closing tag follow each other
+    const toc: BlockContent[] = [list]
+
+    if (options.hasNav) {
+        toc.unshift({ type: 'html', value: createHtmlTag('nav', options.navAttributes) })
+        toc.push({ type: 'html', value: '</nav>' })
     }
 
-    if ('children' in node) {
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { children, position, ...copy } = node
-        return Object.assign(structuredClone(copy), {
-            children: all(node.children)
+    if (options.hasContainer) {
+        toc.unshift({ type: 'html', value: createHtmlTag(options.containerTagName, options.containerAttributes) })
+        toc.push({ type: 'html', value: `</${options.containerTagName}>` })
+    }
+
+    return toc
+
+}
+
+// a placeholder is a paragraph that has no other content than the placeholder
+const isPlaceholder = (paragraph: Paragraph, placeholder: string): boolean => {
+
+    const [content, ...otherContent] = paragraph.children
+
+    return content?.type === 'text' && content.value === placeholder && otherContent.length === 0
+
+}
+
+const remarkTableOfContents: Plugin<[(IRemarkTableOfContentsOptions | null)?], Root> = (options) => {
+
+    // an option that is not set (or undefined) uses the default value
+    const internalOptions: IInternalOptions = {
+        mdx: options?.mdx ?? true,
+        containerTagName: options?.containerTagName ?? 'aside',
+        hasContainer: options?.hasContainer ?? true,
+        containerAttributes: options?.containerAttributes ?? {},
+        hasNav: options?.hasNav ?? true,
+        navAttributes: options?.navAttributes ?? {},
+        placeholder: options?.placeholder ?? '%toc%',
+        minDepth: options?.minDepth ?? 1,
+        maxDepth: options?.maxDepth ?? 6,
+        isListOrdered: options?.isListOrdered ?? false,
+    }
+
+    return (tree) => {
+
+        const headings = findHeadings(tree, internalOptions)
+
+        if (headings.length === 0) {
+            return
+        }
+
+        // the lowest heading depth of the document is the first level of the toc
+        const firstLevel = Math.min(...headings.map(heading => heading.depth))
+
+        visit(tree, 'paragraph', (node, index, parent) => {
+
+            if (index === undefined || parent === undefined || !isPlaceholder(node, internalOptions.placeholder)) {
+                return
+            }
+
+            // every placeholder gets its own list
+            const toc = createToc(createList(headings, firstLevel, internalOptions), internalOptions)
+            const siblings: RootContent[] = parent.children
+
+            siblings.splice(index, 1, ...toc)
+
+            // continue after the toc
+            return [SKIP, index + toc.length]
+
         })
+
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { position, ...copy } = node
-    return structuredClone(copy)
 }
 
 export { remarkTableOfContents }
+
+export default remarkTableOfContents
