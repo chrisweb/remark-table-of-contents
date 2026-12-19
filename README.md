@@ -6,7 +6,7 @@
 > [!IMPORTANT]  
 > Are you upgrading from v2? Then have a look at the [migrating from v2 to v3](#migrating-from-v2-to-v3) chapter
 
-remark plugin that generates a **table of contents** (toc) based on the headlines in your document, the toc then gets inserted in your markdown or mdx documents via a placeholder
+remark plugin that generates a **table of contents** (toc) based on the headings in your document, the toc then gets inserted in your markdown or mdx documents via a placeholder
 
 > [!NOTE]  
 > works with pure markdown as well as MDX, it gets tested with remark and with next.js 16 (see the [examples](#examples) for demos)
@@ -14,7 +14,7 @@ remark plugin that generates a **table of contents** (toc) based on the headline
 this is a zero configuration package as all [options](#options) have defaults, but you can use them if you wish to modify default behavior, like for example by default the table of contents (toc) headings list is surrounded by an `<aside></aside>` html element and inside of it there is a `<nav></nav>` html element which you can disable via the options if that's what you prefer, you can also use the options to rename the container and you can use them to add attributes to the container and the nav element, check out the [options section](#options) below for a full list of available options
 
 > [!NOTE]  
-> if you use this plugin, it is highly recommended that you also use [rehype-slug](https://www.npmjs.com/package/rehype-slug) to add unique IDs to all headings which don't already have one (it uses [github-slugger](https://www.npmjs.com/package/github-slugger) under the hood) and also [rehype-autolink-headings](https://www.npmjs.com/package/rehype-autolink-headings) which is another rehype plugin that will automatically add links to your headings back to themselves (to create the feature you often see on blogs or in documentations, that allows you click on a heading which turns the browser URL into the a URL containing the heading ID and then you can copy the URL from the browser to share with someone)
+> if you use this plugin, it is highly recommended that you also use [rehype-slug](https://www.npmjs.com/package/rehype-slug) to add unique IDs to all headings which don't already have one (it uses [github-slugger](https://www.npmjs.com/package/github-slugger) under the hood) and also [rehype-autolink-headings](https://www.npmjs.com/package/rehype-autolink-headings) which is another rehype plugin that will automatically add links to your headings back to themselves (to create the feature you often see on blogs or in documentations, that allows you to click on a heading which turns the browser URL into a URL containing the heading ID and then you can copy the URL from the browser to share with someone)
 
 the links of the table of contents use the same IDs as the ones rehype-slug creates, the chapter [IDs of the headings](#ids-of-the-headings) has more details
 
@@ -30,7 +30,55 @@ version 3 is currently a beta version, to install it use:
 npm i remark-table-of-contents@beta --save-exact
 ```
 
-## Demo
+## usage
+
+add the plugin to your remark (or MDX) plugins and put the placeholder `%toc%` in your document, where you want the table of contents to be:
+
+```js
+import { remark } from 'remark'
+import { remarkTableOfContents } from 'remark-table-of-contents'
+
+const markdown = `# Hello World!
+
+## foo
+
+%toc%
+`
+
+const file = await remark()
+    .use(remarkTableOfContents, { mdx: false })
+    .process(markdown)
+
+console.log(String(file))
+```
+
+which prints:
+
+```md
+# Hello World!
+
+## foo
+
+<aside>
+
+<nav>
+
+* [Hello World!](#hello-world)
+  * [foo](#foo)
+
+</nav>
+
+</aside>
+```
+
+* by default the plugin creates elements for **MDX**, if your content is markdown then set the `mdx` [option](#options) to `false` (like the code above does)
+* the plugin has a named export (`remarkTableOfContents`) and a default export, and it exports the types of its options (`IRemarkTableOfContentsOptions`)
+* the [examples](#examples) have a full remark setup and a next.js (MDX) setup
+
+> [!NOTE]  
+> markdown only: the `<aside>` and the `<nav>` elements are html inside of markdown, if you convert your markdown to html with [remark-rehype](https://www.npmjs.com/package/remark-rehype), then set its `allowDangerousHtml` option to `true` and add [rehype-raw](https://www.npmjs.com/package/rehype-raw), else remark-rehype removes both elements and only the list is in your html (another solution is to disable both elements with the `hasContainer` and `hasNav` options)
+
+## demo
 
 You can now see a live demo of this plugin on my blog, especially in my web_development [chris.lu/web_development](https://chris.lu/web_development) section
 
@@ -42,7 +90,7 @@ In the chapter [Highlight the toc link to the current heading](https://chris.lu/
 
 ### remark example
 
-This a pure **markdown** example, in the example we use remark to parse a markdown document and add remark-table-of-contents as plugin, then we print out the result
+This is a pure **markdown** example, in the example we use remark to parse a markdown document and add remark-table-of-contents as plugin, then we print out the result
 
 > [!TIP]  
 > when using the remark-table-of-contents plugin and your content is **markdown** (so when it is NOT MDX), you need to set the option **mdx** to **false** which is what this example does, for a full list of options check out the [options section](#options) below
@@ -93,20 +141,6 @@ export default withMDX(nextConfig)
 
 > [!NOTE]  
 > Turbopack is the default bundler of next.js (since version 16), it needs a configuration that is serializable, this is why the plugins are strings (the names of the packages) and not imports, next.js then loads the default export of each package (remark-table-of-contents has a default export since version 3), I wrote a tutorial about [MDX plugins and Turbopack](https://chris.lu/web_development/tutorials/next-js-16-turbopack-mdx-plugins) that has more details
-
-If you use webpack (`next dev --webpack` and `next build --webpack`) you can also import the plugin and add the function to the configuration:
-
-```js
-import createMDX from '@next/mdx'
-import { remarkTableOfContents } from 'remark-table-of-contents'
-
-const withMDX = createMDX({
-    extension: /\.mdx?$/,
-    options: {
-        remarkPlugins: [[remarkTableOfContents, { maxDepth: 3 }]],
-    },
-})
-```
 
 > [!NOTE]  
 > I have customized the (aside) container element by adding some attributes, for a full list of options check out the [options section](#options) below
@@ -179,6 +213,20 @@ the result will look like this:
 </article>
 ```
 
+If you use webpack (`next dev --webpack` and `next build --webpack`) you can also import the plugin and add the function to the configuration:
+
+```js
+import createMDX from '@next/mdx'
+import { remarkTableOfContents } from 'remark-table-of-contents'
+
+const withMDX = createMDX({
+    extension: /\.mdx?$/,
+    options: {
+        remarkPlugins: [[remarkTableOfContents, { maxDepth: 3 }]],
+    },
+})
+```
+
 ## options
 
 `options` (optional)
@@ -186,8 +234,8 @@ the result will look like this:
 all options have default values which for most use cases should be enough, meaning there is zero configuration to do, unless you want to customize something
 
 * `mdx` (`boolean`, default: true) if you use mdx-js leave it to true, if you use markdown set it to false
-* `containerTagName` (`string`, default: 'aside') chose an element for the container that is around the toc, can by any html element you want, a `div`, a `section` ... (if you use MDX it can also be the name of one of your components)
-* `hasContainer` (`boolean`, default: true) by default the toc is in a container (by default it is an `<aside>` element, see next option), set to false to not use a container
+* `containerTagName` (`string`, default: 'aside') choose an element for the container that is around the toc, can be any html element you want, a `div`, a `section` ... (if you use MDX it can also be the name of one of your components)
+* `hasContainer` (`boolean`, default: true) by default the toc is in a container (by default it is an `<aside>` element, see the `containerTagName` option), set to false to not use a container
 * `containerAttributes` (`object`, default {}) an object, where the keys are the attribute names and the values are the attribute values, allows you for example to add an `id` html attribute or a `class` attribute where the value is an array of class names, a value can be a string, a number, an array of strings or `true`, an attribute that is `false`, `null` or `undefined` does not get added
 * `hasNav` (`boolean`, default: true) by default the toc is inside a `<nav>` element, set to false to not use the nav element
 * `navAttributes` (`object`, default {}) an object, where the keys are the attribute names and the values are the attribute values, same as the `containerAttributes` but for the `<nav>` element
@@ -196,7 +244,8 @@ all options have default values which for most use cases should be enough, meani
 * `maxDepth` (`number`, default 6) the maximum depth to include in the table of contents, set it for example to 4, then all headings that have a depth of 5 or 6 will get excluded from the table of contents list
 * `isListOrdered` (`boolean`, default false) use an ordered list `<ol>` or an unordered list `<ul>`
 
-the plugin has a default export and a named export (`remarkTableOfContents`), and it exports the types of its options (`IRemarkTableOfContentsOptions`)
+> [!NOTE]  
+> the lowest heading depth of your document is the first level of the list (if your document starts with a `<h3>` and has no `<h1>` and `<h2>`, then the `<h3>` headings are the first level), and if a heading skips a level (a `<h4>` that comes right after a `<h2>`) then the list has an empty item for the level that is missing
 
 ## IDs of the headings
 
@@ -230,6 +279,10 @@ version 3 has no new options and no options got removed, for most projects the u
 * would it be possible to autodetect if content is pure markdown or MDX instead of having an option the user needs to set manually if it is not mdx
 * should we add an option to disable the internal use of github slugger for users that don't want it
 
+## changelog
+
+see the [releases page on github](https://github.com/chrisweb/remark-table-of-contents/releases)
+
 ## bugs
 
 if you find a bug, please open an issue in the [remark-table-of-contents issues page on github](https://github.com/chrisweb/remark-table-of-contents/issues), try to describe the bug you encountered as best as you can and if possible add some examples of the markdown / mdx content or code that you used when you found the bug, I or a contributor will try to look into it asap
@@ -243,3 +296,7 @@ If you have an idea to improve this project please use the ["NEW Feature Request
 PRs are welcome 😉
 
 To get started, please check out the [CONTRIBUTING.md](CONTRIBUTING.md) guide of this project
+
+## license
+
+this project is licensed under the MIT License, see the [LICENSE](LICENSE) file for details

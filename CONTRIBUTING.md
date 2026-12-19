@@ -22,8 +22,8 @@ now finally run the tests using the `npm run test` command (you may have to adap
 
 if you changed something that could have an impact on the examples, then also run `npm run example-install` (once), `npx playwright install chromium` (once) and `npm run test-example`
 
-if the tests are successful, commit your local changes to your fork (if your commit is related to a ticket start your commit message with the "#TICKER_NUMBER", this will "link" the commit to the ticket)  
+if the tests are successful, commit your local changes to your fork (if your commit is related to a ticket start your commit message with the "#TICKET_NUMBER", this will "link" the commit to the ticket)  
 
-`git commit -m "#TICKER_NUMBER commit message"`
+`git commit -m "#TICKET_NUMBER commit message"`
 
 now go to the github page of your fork and hit the pull request button to open a pull request from your fork to this projects github repository
