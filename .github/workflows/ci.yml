@@ -39,3 +39,5 @@ jobs:
       - name: Install the browser of Playwright
         run: npx playwright install --with-deps chromium
       - run: npm run test-example
+      # the demo page (examples/demo) with a local server
+      - run: npm run test-demo

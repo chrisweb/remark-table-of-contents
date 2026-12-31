@@ -15,7 +15,8 @@ A published npm package (ESM only): a remark plugin that builds a table of conte
 - `npm run test-unit`: the unit tests only, against the current `dist/` (run `npm run build` first after a source change)
 - a single test: `node --test --test-name-pattern="replaces every placeholder" "test/unit/*.test.js"`
 - `npm run example-install` (once), then `npm run test-example`: builds the plugin and the next.js example, tests both examples
-- the browser for the example test: `npx playwright install chromium` (once, and after updating `playwright`)
+- `npm run demo-build`: builds the plugin, then the demo page into `.demo-build/` (git-ignored); `npm run test-demo`: that, then the tests of the demo page
+- the browser for the example and the demo tests: `npx playwright install chromium` (once, and after updating `playwright`)
 
 ### Updating dependencies
 
@@ -37,7 +38,8 @@ TypeScript stays on 6.0.x until `typescript-eslint` supports version 7 (its peer
 - `remark-stringify` writes a list that directly follows another list with `-` instead of `*`. Put text between two lists when a test compares markdown.
 - `test/types.ts` does not run: `npm run typecheck` verifies that the published types accept every way to use the plugin.
 - `test/example/`: runs the remark example, and tests the next.js example in Chromium with Playwright, once with `next start` and once with `next dev`, on a free port. The server always gets stopped afterwards, with its whole process tree: `next dev` runs the server in a child process that survives its parent on Windows. The hooks and tests of the browser test are inside of a `describe`: top-level `before` / `after` hooks combined with `await test()` ran the `after` hook after the first test.
-- CI (`.github/workflows/ci.yml`): lint, `npm test`, `git diff --exit-code -- dist` (the committed build must match the source), the example tests, on Node 22, 24, 26 (Ubuntu) and 26 (Windows).
+- `test/demo/`: the demo page (`.demo-build`) served by a real `sirv` server on a free port, used like a visitor does (typing, sliders with the keyboard, clicks inside of the frame). Every test also checks that the page had no error, no failed request and no request to another server. One test proves that html of a document can not run scripts, it fails when the `sandbox` attribute of the frame is removed.
+- CI (`.github/workflows/ci.yml`): lint, `npm test`, `git diff --exit-code -- dist` (the committed build must match the source), the example tests, the demo tests, on Node 22, 24, 26 (Ubuntu) and 26 (Windows).
 - A bug fix comes with a test that fails without the fix. To check that a new test fails against the old code, build the old source (`git stash` or `git show <commit>:dist/index.js > dist/index.js`), run the test, then restore `dist/`.
 
 ### Examples
@@ -46,6 +48,17 @@ TypeScript stays on 6.0.x until `typescript-eslint` supports version 7 (its peer
 - Each example has its own `package.json` and lock file. The root ESLint config ignores `examples/`, the next.js example has its own `npm run lint` (without `eslint-config-next`, which blocks ESLint 10).
 - `examples/simple-remark-example`: markdown mode (`mdx: false`), `npm run start` prints the result.
 - `examples/next-js-app-dir-mdx`: MDX mode with Turbopack. Turbopack only accepts serializable options, so `next.config.mjs` references the plugins as strings (the path to `dist/index.js` and `'rehype-slug'`) and next.js loads their default exports. The dependencies of the plugin get resolved from the root `node_modules`, so the root needs an `npm install` too. Its config turns off `agentRules` and `experimental.agentUpgrade`: with one of them on, `next dev` creates an `AGENTS.md` file in the example.
+
+### The demo page
+
+`examples/demo` is the public demo page (https://chrisweb.github.io/remark-table-of-contents/), aligned with the pages of web-audio-api-player, waveform-visualizer and waveform-data-generator: the same layout and `demo.css` structure, with its own colors (blue and cyan, theirs are purple and yellow). `index.html`, `demo.css`, `demo.js`: no framework, no request to another server, no CSS nesting, `color-mix()` or `light-dark()` (the maintainer's iPhone runs iOS 16).
+
+- The page runs the real plugin in the browser. `remark.js` is its pipeline (remark, remark-mdx, the plugin from `dist/`, remark-rehype, rehype-slug); `scripts/demo-build.js` copies the page into `.demo-build/` and bundles `remark.js` with esbuild into one file. The bundle uses the browser builds of some packages, so it does not run in Node.js: test it in a browser. The script also writes `LICENSES.txt`, the licenses of every package in the bundle.
+- The page of the document is inside of a frame with `sandbox="allow-same-origin"`: the visitor's document can contain html, but scripts never run in it, and the page can still write into the frame and listen to its clicks. Never add `allow-scripts`.
+- "Your code" follows the settings and leaves out the options that have their default value (`DEFAULTS` in `demo.js`): MDX shows the next.js configuration, markdown a remark script.
+- The list that the plugin created gets marked (`data-toc`) in `remark.js`, so that the page can highlight it. The mark is not part of the document that "Document" shows.
+
+`.github/workflows/demo.yml` publishes `.demo-build` on GitHub Pages on every push to `beta` (upload and publish are two jobs: a publish step right after the upload did not find the artifact). At the stable release it switches to `main`, together with the deployment branch of the `github-pages` environment in the repository settings.
 
 ## How the plugin works
 
@@ -83,7 +96,7 @@ Every release follows these steps:
 2. Work on a ticket branch, never directly on `main`. Branch names are descriptive snake_case (`remake_dependencies_tests_ci`), commit messages start with the ticket number (`#3 add tests`).
 3. Merge into `main` only when everything is fully tested, for a stable release. For a beta release, merge into the `beta` branch.
 4. The user publishes the releases on npm manually: never run `npm publish` (a dry run is fine, it publishes nothing). A beta gets published with `npm publish --tag beta`, without the tag it would become `latest`. Prepare the publish and report: the branch is clean and at the commit that CI tested, lint and tests pass, `dist` matches the source, `npm whoami`, and the output of `npm publish --dry-run` (with `--tag beta` for a beta). Afterwards verify with `npm view remark-table-of-contents dist-tags`: npm needs a few minutes until a new version shows up, check again before reporting a problem.
-5. After a release, publish a release note on GitHub with its releases tool (`gh release create`, the tags have no `v` prefix).
+5. After a release, publish a release note on GitHub with its releases tool (`gh release create`, the tags have no `v` prefix). The stable release also moves the demo page to `main` (`demo.yml`, the `github-pages` environment), and changes the install commands on the page (`demo.js`) and the README link in it from `@beta` and the `beta` branch to the stable ones.
 6. When the stable release is done, mark the ticket as resolved, with a reference to the PR.
 
 In the PR description, refer to the ticket with `refs #N`, not `closes #N`: GitHub closes a ticket as soon as a PR with `closes #N` gets merged into `main`, which is before the release is done.

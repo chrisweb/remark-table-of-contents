@@ -8,6 +8,8 @@
 
 remark plugin that generates a **table of contents** (toc) based on the headings in your document, the toc then gets inserted in your markdown or mdx documents via a placeholder
 
+**Try it:** the [demo page](https://chrisweb.github.io/remark-table-of-contents/) runs the plugin in your browser, type a document, change the options and copy the code for your project
+
 > [!NOTE]  
 > works with pure markdown as well as MDX, it gets tested with remark and with next.js 16 (see the [examples](#examples) for demos)
 
@@ -79,6 +81,8 @@ which prints:
 > markdown only: the `<aside>` and the `<nav>` elements are html inside of markdown, if you convert your markdown to html with [remark-rehype](https://www.npmjs.com/package/remark-rehype), then set its `allowDangerousHtml` option to `true` and add [rehype-raw](https://www.npmjs.com/package/rehype-raw), else remark-rehype removes both elements and only the list is in your html (another solution is to disable both elements with the `hasContainer` and `hasNav` options)
 
 ## demo
+
+On the **[demo page](https://chrisweb.github.io/remark-table-of-contents/)** you can try the plugin in your browser: you type a markdown or MDX document and see the page with its table of contents, every option of the plugin has a setting, and the code for the settings you chose is ready to copy (its source is in [examples/demo](examples/demo))
 
 You can now see a live demo of this plugin on my blog, especially in my web_development [chris.lu/web_development](https://chris.lu/web_development) section
 
