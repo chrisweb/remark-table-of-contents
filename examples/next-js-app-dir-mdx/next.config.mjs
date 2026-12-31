@@ -35,6 +35,12 @@ const withMDX = createMDX({
 const nextConfig = {
     pageExtensions: ['ts', 'tsx', 'js', 'jsx', 'md', 'mdx'],
     outputFileTracingRoot: import.meta.dirname,
+    // next dev creates an AGENTS.md file (rules and upgrade instructions for
+    // AI agents) in the root of a project, an example does not need it
+    agentRules: false,
+    experimental: {
+        agentUpgrade: false,
+    },
 }
 
 export default withMDX(nextConfig)
