@@ -20,7 +20,7 @@ then if there are no linting errors, create a new build using the `npm run build
 
 now finally run the tests using the `npm run test` command (you may have to adapt the tests based on your changes or even add new ones depending on what changes you did), the tests need a coverage of 100%
 
-if you changed something that could have an impact on the examples, then also run `npm run example-install` (once), `npx playwright install chromium` (once) and `npm run test-example`
+if you changed something that could have an impact on the examples, then also run `npm run example-install` (once), `npx playwright install chromium` (once), `npm run test-example` and `npm run test-demo` (the tests of the demo page)
 
 if the tests are successful, commit your local changes to your fork (if your commit is related to a ticket start your commit message with the "#TICKET_NUMBER", this will "link" the commit to the ticket)  
 

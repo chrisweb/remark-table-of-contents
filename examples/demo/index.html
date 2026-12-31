@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>remark-table-of-contents: try it</title>
+    <meta name="description" content="Try remark-table-of-contents, a remark plugin that creates a table of contents out of the headings of a markdown or MDX document: type a document, change the options and copy the code.">
+    <meta name="color-scheme" content="light dark">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%232de2e6' d='M1 2h14v3H1z'/%3E%3Cpath fill='%23ff2975' d='M4 6.5h11v3H4zM7 11h8v3H7z'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="./demo.css">
+</head>
+<body>
+
+    <header class="top">
+        <p class="name">remark-table-of-contents</p>
+        <nav aria-label="Project">
+            <a href="https://github.com/chrisweb/remark-table-of-contents">GitHub</a>
+            <a href="https://www.npmjs.com/package/remark-table-of-contents">npm</a>
+        </nav>
+    </header>
+
+    <main>
+
+        <h1>A table of contents for your markdown and MDX documents</h1>
+
+        <div class="horizon">
+            <div class="sheets">
+
+                <section class="sheet" aria-labelledby="document-title">
+                    <div class="sheet-head">
+                        <h2 id="document-title">Your document</h2>
+                        <button type="button" id="reset" class="quiet">Start again</button>
+                    </div>
+                    <textarea id="document" aria-labelledby="document-title" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+                </section>
+
+                <section class="sheet" aria-labelledby="result-title">
+                    <div class="sheet-head">
+                        <h2 id="result-title">With its table of contents</h2>
+                        <div class="views" role="group" aria-label="What to show">
+                            <button type="button" id="show-page" class="quiet" aria-pressed="true">Page</button>
+                            <button type="button" id="show-output" class="quiet" aria-pressed="false">Document</button>
+                        </div>
+                    </div>
+                    <iframe id="page" title="The page of your document, with its table of contents" sandbox="allow-same-origin"></iframe>
+                    <pre id="output-box" tabindex="0" aria-label="Your document, with the table of contents the plugin created" hidden><code id="output"></code></pre>
+                </section>
+
+            </div>
+        </div>
+
+        <p class="status" id="status" role="status"></p>
+
+        <div class="workbench">
+
+            <form id="settings">
+
+                <fieldset>
+                    <legend>Document</legend>
+                    <label>Your documents are
+                        <select name="mdx">
+                            <option value="true">MDX</option>
+                            <option value="">Markdown</option>
+                        </select>
+                    </label>
+                    <label>Placeholder
+                        <input type="text" name="placeholder" value="%toc%" spellcheck="false" autocapitalize="off" autocomplete="off">
+                    </label>
+                    <p class="hint">The table of contents takes the place of the placeholder, a line of your document that has no other text.</p>
+                </fieldset>
+
+                <fieldset>
+                    <legend>Headings</legend>
+                    <label>From heading level <output></output><input type="range" name="minDepth" min="1" max="6" step="1" value="1"></label>
+                    <label>To heading level <output></output><input type="range" name="maxDepth" min="1" max="6" step="1" value="6"></label>
+                    <label class="check"><input type="checkbox" name="isListOrdered"> Number the list</label>
+                </fieldset>
+
+                <fieldset>
+                    <legend>Container</legend>
+                    <label class="check"><input type="checkbox" name="hasContainer" checked> Put the list in a container</label>
+                    <label>Element
+                        <select name="containerTagName">
+                            <option value="aside">aside</option>
+                            <option value="div">div</option>
+                            <option value="section">section</option>
+                        </select>
+                    </label>
+                    <label>Its id
+                        <input type="text" name="containerId" value="" placeholder="my-toc" spellcheck="false" autocapitalize="off" autocomplete="off">
+                    </label>
+                    <label>Its classes
+                        <input type="text" name="containerClass" value="" placeholder="toc sticky" spellcheck="false" autocapitalize="off" autocomplete="off">
+                    </label>
+                </fieldset>
+
+                <fieldset>
+                    <legend>Navigation</legend>
+                    <label class="check"><input type="checkbox" name="hasNav" checked> Put the list in a nav element</label>
+                    <label>Its label, for screen readers
+                        <input type="text" name="navLabel" value="" placeholder="Table of contents" autocomplete="off">
+                    </label>
+                </fieldset>
+
+                <fieldset>
+                    <legend>Page</legend>
+                    <label>Theme of this page
+                        <select name="theme">
+                            <option value="">Like the system</option>
+                            <option value="light">Light</option>
+                            <option value="dark">Dark</option>
+                        </select>
+                    </label>
+                </fieldset>
+
+            </form>
+
+            <section class="code" aria-labelledby="code-title">
+                <div class="code-head">
+                    <h2 id="code-title">Your code</h2>
+                    <button type="button" id="copy" class="quiet">Copy code</button>
+                </div>
+                <pre tabindex="0" aria-labelledby="code-title"><code id="code"></code></pre>
+                <p class="hint" id="code-hint"></p>
+            </section>
+
+        </div>
+
+        <section class="projects" aria-labelledby="projects-title">
+            <h2 id="projects-title">Goes well with</h2>
+            <ul>
+                <li>
+                    <a href="https://github.com/rehypejs/rehype-slug">rehype-slug</a>
+                    <p>Adds the ids to the headings. The links of the table of contents need them, the page above uses it.</p>
+                </li>
+                <li>
+                    <a href="https://github.com/rehypejs/rehype-autolink-headings">rehype-autolink-headings</a>
+                    <p>Adds a link to every heading, so that people can share the address of a chapter.</p>
+                </li>
+                <li>
+                    <a href="https://github.com/chrisweb/rehype-github-alerts">rehype-github-alerts</a>
+                    <p>Turns blockquotes like <code>&gt; [!NOTE]</code> into alerts, the way GitHub displays them.</p>
+                </li>
+            </ul>
+            <p class="hint">This page runs the plugin in your browser, with remark and its plugins: <a href="./LICENSES.txt">their licenses</a>. Your document stays in your browser.</p>
+        </section>
+
+    </main>
+
+    <script type="module" src="./demo.js"></script>
+
+</body>
+</html>

@@ -8,7 +8,11 @@ export default defineConfig(
     globalIgnores([
         'coverage/',
         'dist/',
-        'examples/',
+        // the demo page, built by npm run demo-build
+        '.demo-build/',
+        // the examples are projects of their own, the demo page (examples/demo) is not
+        'examples/simple-remark-example/',
+        'examples/next-js-app-dir-mdx/',
         // local, git-ignored folders: plans and the agent workspace
         'plans/',
         '.superpowers/',
@@ -77,6 +81,22 @@ export default defineConfig(
             'prefer-const': 'error',
             'no-var': 'error',
             'eqeqeq': 'error',
+        },
+    },
+    {
+        // the demo page: plain browser code
+        name: 'custom/demo',
+        files: ['examples/demo/**/*.js'],
+        languageOptions: {
+            globals: globals.browser,
+        },
+    },
+    {
+        // the scripts run in node.js
+        name: 'custom/scripts',
+        files: ['scripts/**/*.js'],
+        languageOptions: {
+            globals: globals.node,
         },
     },
     {
