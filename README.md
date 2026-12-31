@@ -4,7 +4,7 @@
 # remark-table-of-contents
 
 > [!IMPORTANT]  
-> **Version 3 is available as a beta**, to try it use `npm i remark-table-of-contents@beta --save-exact`, it has a default export (which next.js with Turbopack needs), it fixes links of the table of contents that pointed to the wrong heading, and it is covered by tests, the [README of the beta branch](https://github.com/chrisweb/remark-table-of-contents/tree/beta#readme) is its documentation (with a chapter about migrating from v2 to v3), the [release notes](https://github.com/chrisweb/remark-table-of-contents/releases) list all the changes, and if you find a problem please [open an issue](https://github.com/chrisweb/remark-table-of-contents/issues)
+> **Version 3 is available as a beta**, you can try it in your browser on the **[demo page](https://chrisweb.github.io/remark-table-of-contents/)**, to install it use `npm i remark-table-of-contents@beta --save-exact`, it has a default export (which next.js with Turbopack needs), it fixes links of the table of contents that pointed to the wrong heading, and it is covered by tests, the [README of the beta branch](https://github.com/chrisweb/remark-table-of-contents/tree/beta#readme) is its documentation (with a chapter about migrating from v2 to v3), the [release notes](https://github.com/chrisweb/remark-table-of-contents/releases) list all the changes, and if you find a problem please [open an issue](https://github.com/chrisweb/remark-table-of-contents/issues)
 >
 > the README below is the documentation of version 2
 
