@@ -171,15 +171,15 @@ const remarkTableOfContents = (options) => {
   };
   return (tree) => {
     const headings = findHeadings(tree, internalOptions);
-    if (headings.length === 0) {
-      return;
-    }
-    const firstLevel = Math.min(...headings.map((heading) => heading.depth));
     visit(tree, "paragraph", (node, index, parent) => {
       if (index === void 0 || parent === void 0 || !isPlaceholder(node, internalOptions.placeholder)) {
         return;
       }
-      const toc = createToc(createList(headings, firstLevel, internalOptions), internalOptions);
+      let toc = [];
+      if (headings.length > 0) {
+        const firstLevel = Math.min(...headings.map((heading) => heading.depth));
+        toc = createToc(createList(headings, firstLevel, internalOptions), internalOptions);
+      }
       const siblings = parent.children;
       siblings.splice(index, 1, ...toc);
       return [SKIP, index + toc.length];

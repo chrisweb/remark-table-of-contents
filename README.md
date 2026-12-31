@@ -182,7 +182,7 @@ then create an mdx document, for example `app/articles/page.mdx` and add some co
 ```
 
 > [!NOTE]  
-> you can put the toc wherever you want (also inside of an html element, a blockquote or a list item) and you can change the placeholder via the plugin options if you prefer some other string instead of the default one, the placeholder has to be alone in its paragraph (with an empty line before and after it), if a document has several placeholders then each one gets replaced by a toc
+> you can put the toc wherever you want (also inside of an html element, a blockquote or a list item) and you can change the placeholder via the plugin options if you prefer some other string instead of the default one, the placeholder has to be alone in its paragraph (with an empty line before and after it), if a document has several placeholders then each one gets replaced by a toc, and if a document has no headings then the placeholder gets removed (there is no toc to display)
 
 the html of the page will then look like this (the IDs of the headings got added by rehype-slug):
 
@@ -266,6 +266,7 @@ version 3 has no new options and no options got removed, for most projects the u
 * **links that were broken now work**: the IDs of the links are the same as the ones of rehype-slug (see [IDs of the headings](#ids-of-the-headings)), in version 2 the link of a heading was wrong if a heading with the same text got excluded by `minDepth` or `maxDepth`, if the heading had an image, inline html, an MDX expression or a footnote, or if the heading already had an ID
 * **placeholders**: a placeholder inside of a blockquote or a list item now gets replaced (version 2 ignored it), and if a document has several placeholders then all of them get replaced (version 2 only replaced one), if you want to display the placeholder as text, write it as inline code (`` `%toc%` ``)
 * a paragraph only is a placeholder if it has no other content, version 2 also replaced a paragraph like `%toc%**some text**` (and its text got lost)
+* if a document has no headings (or no headings between `minDepth` and `maxDepth`) then the placeholder gets removed, in version 2 the text `%toc%` stayed on the page
 * **attributes**: numbers now work (`tabindex: 0`, in version 2 the value was empty), with MDX the values do not get escaped a second time anymore (`'aria-label': 'Q&A'` was displayed as `Q&amp;A`), the types allow `null` and `undefined`
 * an option that is `undefined` now uses its default value (in version 2 it could disable the toc)
 * `processSync()` now works (the plugin is not async anymore)

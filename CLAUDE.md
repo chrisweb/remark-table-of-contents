@@ -56,7 +56,7 @@ The options get resolved once, when the plugin is added to a processor (`??`: an
 3. Every paragraph that only contains the placeholder text gets replaced (`isPlaceholder`), whatever its parent is. Each placeholder gets its own nodes.
 4. `createToc` wraps the list in a `<nav>` and a container element (default `<aside>`).
 
-If there are no headings in range or no placeholder, the tree stays unchanged.
+A document without headings in range has no toc: its placeholders get removed and nothing replaces them. Without a placeholder the tree stays unchanged.
 
 ### The ids have to match rehype-slug
 

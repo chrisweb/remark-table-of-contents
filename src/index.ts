@@ -327,21 +327,24 @@ const remarkTableOfContents: Plugin<[(IRemarkTableOfContentsOptions | null)?], R
 
         const headings = findHeadings(tree, internalOptions)
 
-        if (headings.length === 0) {
-            return
-        }
-
-        // the lowest heading depth of the document is the first level of the toc
-        const firstLevel = Math.min(...headings.map(heading => heading.depth))
-
         visit(tree, 'paragraph', (node, index, parent) => {
 
             if (index === undefined || parent === undefined || !isPlaceholder(node, internalOptions.placeholder)) {
                 return
             }
 
-            // every placeholder gets its own list
-            const toc = createToc(createList(headings, firstLevel, internalOptions), internalOptions)
+            // a document that has no headings (between minDepth and maxDepth)
+            // has no toc: the placeholder gets removed, nothing replaces it
+            let toc: BlockContent[] = []
+
+            if (headings.length > 0) {
+                // the lowest heading depth of the document is the first level of
+                // the toc, every placeholder gets its own list
+                const firstLevel = Math.min(...headings.map(heading => heading.depth))
+
+                toc = createToc(createList(headings, firstLevel, internalOptions), internalOptions)
+            }
+
             const siblings: RootContent[] = parent.children
 
             siblings.splice(index, 1, ...toc)
