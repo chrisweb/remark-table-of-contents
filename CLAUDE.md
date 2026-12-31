@@ -25,6 +25,8 @@ Dev dependencies and the examples use exact versions. The runtime `dependencies`
 
 TypeScript stays on 6.0.x until `typescript-eslint` supports version 7 (its peer dependency is `typescript <6.1.0`).
 
+`escape-goat` stays on 4.x: the only change of version 5 is that it requires Node.js 22, which would exclude users on older versions for no benefit.
+
 `c8` 12 has moderate advisories in its own dependencies (`test-exclude`, `glob`, `minimatch`). They are accepted: it is a dev dependency, and the fix npm suggests is a downgrade to c8 10.
 
 ### Testing
@@ -34,7 +36,7 @@ TypeScript stays on 6.0.x until `typescript-eslint` supports version 7 (its peer
 - Coverage is measured by `c8` on `dist/index.js` and has to be 100%. Code that no test can reach gets removed, not ignored.
 - `remark-stringify` writes a list that directly follows another list with `-` instead of `*`. Put text between two lists when a test compares markdown.
 - `test/types.ts` does not run: `npm run typecheck` verifies that the published types accept every way to use the plugin.
-- `test/example/`: runs the remark example, and tests the next.js example in Chromium with Playwright (`next start` on a free port, always stopped afterwards). The hooks and tests of the browser test are inside of a `describe`: top-level `before` / `after` hooks combined with `await test()` ran the `after` hook after the first test.
+- `test/example/`: runs the remark example, and tests the next.js example in Chromium with Playwright, once with `next start` and once with `next dev`, on a free port. The server always gets stopped afterwards, with its whole process tree: `next dev` runs the server in a child process that survives its parent on Windows. The hooks and tests of the browser test are inside of a `describe`: top-level `before` / `after` hooks combined with `await test()` ran the `after` hook after the first test.
 - CI (`.github/workflows/ci.yml`): lint, `npm test`, `git diff --exit-code -- dist` (the committed build must match the source), the example tests, on Node 22, 24, 26 (Ubuntu) and 26 (Windows).
 - A bug fix comes with a test that fails without the fix. To check that a new test fails against the old code, build the old source (`git stash` or `git show <commit>:dist/index.js > dist/index.js`), run the test, then restore `dist/`.
 
@@ -43,7 +45,7 @@ TypeScript stays on 6.0.x until `typescript-eslint` supports version 7 (its peer
 - `dist/` is committed. Both examples use the build in `dist/`, not the package from npm, so a source change only shows up in them after `npm run build`. Commit the rebuilt `dist/` together with the source change.
 - Each example has its own `package.json` and lock file. The root ESLint config ignores `examples/`, the next.js example has its own `npm run lint` (without `eslint-config-next`, which blocks ESLint 10).
 - `examples/simple-remark-example`: markdown mode (`mdx: false`), `npm run start` prints the result.
-- `examples/next-js-app-dir-mdx`: MDX mode with Turbopack. Turbopack only accepts serializable options, so `next.config.mjs` references the plugins as strings (the path to `dist/index.js` and `'rehype-slug'`) and next.js loads their default exports. The dependencies of the plugin get resolved from the root `node_modules`, so the root needs an `npm install` too.
+- `examples/next-js-app-dir-mdx`: MDX mode with Turbopack. Turbopack only accepts serializable options, so `next.config.mjs` references the plugins as strings (the path to `dist/index.js` and `'rehype-slug'`) and next.js loads their default exports. The dependencies of the plugin get resolved from the root `node_modules`, so the root needs an `npm install` too. Its config turns off `agentRules` and `experimental.agentUpgrade`: with one of them on, `next dev` creates an `AGENTS.md` file in the example.
 
 ## How the plugin works
 
@@ -54,7 +56,7 @@ The options get resolved once, when the plugin is added to a processor (`??`: an
 3. Every paragraph that only contains the placeholder text gets replaced (`isPlaceholder`), whatever its parent is. Each placeholder gets its own nodes.
 4. `createToc` wraps the list in a `<nav>` and a container element (default `<aside>`).
 
-If there are no headings in range or no placeholder, the tree stays unchanged.
+A document without headings in range has no toc: its placeholders get removed and nothing replaces them. Without a placeholder the tree stays unchanged.
 
 ### The ids have to match rehype-slug
 
@@ -80,7 +82,7 @@ Every release follows these steps:
 1. Make sure there is a ticket (a GitHub issue) that explains everything that is in the release.
 2. Work on a ticket branch, never directly on `main`. Branch names are descriptive snake_case (`remake_dependencies_tests_ci`), commit messages start with the ticket number (`#3 add tests`).
 3. Merge into `main` only when everything is fully tested, for a stable release. For a beta release, merge into the `beta` branch.
-4. The user publishes the releases on npm manually: never run `npm publish`. A beta gets published with `npm publish --tag beta`.
+4. The user publishes the releases on npm manually: never run `npm publish` (a dry run is fine, it publishes nothing). A beta gets published with `npm publish --tag beta`, without the tag it would become `latest`. Prepare the publish and report: the branch is clean and at the commit that CI tested, lint and tests pass, `dist` matches the source, `npm whoami`, and the output of `npm publish --dry-run` (with `--tag beta` for a beta). Afterwards verify with `npm view remark-table-of-contents dist-tags`: npm needs a few minutes until a new version shows up, check again before reporting a problem.
 5. After a release, publish a release note on GitHub with its releases tool (`gh release create`, the tags have no `v` prefix).
 6. When the stable release is done, mark the ticket as resolved, with a reference to the PR.
 

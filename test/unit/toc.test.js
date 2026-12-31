@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { markdownToMarkdown } from './helpers.js'
+import { markdownToHtml, markdownToMarkdown, mdxToHtml, mdxToMdx } from './helpers.js'
 
 // the list of the toc only, without the container and the nav element
 const toc = async (source, options) => {
@@ -119,16 +119,32 @@ await test('isListOrdered creates ordered lists', async () => {
 `))
 })
 
-await test('keeps the document as it is when it has no headings', async () => {
-    const source = 'some text\n\n%toc%\n'
+// a document without headings has no toc: nothing takes the
+// place of the placeholder, its text must not stay on the page
+await test('removes the placeholder when the document has no headings', async () => {
+    const actual = await toc('some text\n\n%toc%\n\nmore text\n')
 
-    assert.equal(await toc(source), source)
+    assert.equal(actual, 'some text\n\nmore text\n')
 })
 
-await test('keeps the document as it is when no heading is between minDepth and maxDepth', async () => {
-    const source = '# a\n\n%toc%\n'
+await test('removes the placeholder when no heading is between minDepth and maxDepth', async () => {
+    assert.equal(await toc('# a\n\n%toc%\n', { minDepth: 2 }), '# a\n')
+    assert.equal(await toc('### a\n\n%toc%\n', { maxDepth: 2 }), '### a\n')
+})
 
-    assert.equal(await toc(source, { minDepth: 2 }), source)
+await test('removes every placeholder when the document has no headings', async () => {
+    const actual = await toc('%toc%\n\n%toc%\n\nsome text\n\n* a list\n\n  %toc%\n')
+
+    assert.equal(actual, 'some text\n\n* a list\n')
+})
+
+await test('does not create a container or a nav element when the document has no headings', async () => {
+    const source = 'some text\n\n%toc%\n'
+
+    assert.equal(await markdownToMarkdown(source), 'some text\n')
+    assert.equal(await markdownToHtml(source), '<p>some text</p>')
+    assert.equal(await mdxToMdx('<article>\n\nsome text\n\n%toc%\n\n</article>\n'), '<article>\n  some text\n</article>\n')
+    assert.equal(await mdxToHtml(source), '<p>some text</p>')
 })
 
 await test('keeps the document as it is when it has no placeholder', async () => {

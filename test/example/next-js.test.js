@@ -5,8 +5,10 @@ import { startExample } from './helpers.js'
 
 // tests the next.js example in a real browser: next.js (Turbopack) loads
 // the plugin by its path, rehype-slug adds the ids to the headings
+// the tests run twice, with the production server (next start) and with
+// the development server (next dev)
 
-describe('next.js example', () => {
+const testExample = (command) => {
 
     let example
     let browser
@@ -15,7 +17,7 @@ describe('next.js example', () => {
     let problems
 
     before(async () => {
-        example = await startExample()
+        example = await startExample(command)
         browser = await chromium.launch()
         page = await browser.newPage()
         page.on('pageerror', (error) => {
@@ -117,4 +119,12 @@ describe('next.js example', () => {
         assert.deepEqual(problems, [])
     })
 
+}
+
+describe('next.js example (next start)', () => {
+    testExample('start')
+})
+
+describe('next.js example (next dev)', () => {
+    testExample('dev')
 })

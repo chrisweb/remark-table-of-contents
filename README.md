@@ -82,9 +82,9 @@ which prints:
 
 You can now see a live demo of this plugin on my blog, especially in my web_development [chris.lu/web_development](https://chris.lu/web_development) section
 
-I also published a [Next.js static MDX blog](https://chris.lu/web_development/tutorials/next-js-static-mdx-blog) tutorial on my blog, the [remark-table-of-contents](https://chris.lu/web_development/tutorials/next-js-static-mdx-blog/table-of-contents-plugin) page is about how to use **remark-table-of-contents** with **next.js**
+I also published a [Next.js static first MDX starterkit](https://chris.lu/web_development/tutorials/next-js-static-first-mdx-starterkit) tutorial on my blog, the [table of contents (TOC) plugin](https://chris.lu/web_development/tutorials/next-js-static-first-mdx-starterkit/table-of-contents-plugin) page is about how to use **remark-table-of-contents** with **next.js**
 
-In the chapter [Highlight the toc link to the current heading](https://chris.lu/web_development/tutorials/next-js-static-mdx-blog/table-of-contents-plugin#highlight-the-toc-link-to-the-current-heading) I have an example of how to highlight the table of contents link that corresponds to the heading that is currently visible, by creating a React hook and a React component
+In the chapter [Highlight the toc link to the current heading](https://chris.lu/web_development/tutorials/next-js-static-first-mdx-starterkit/table-of-contents-plugin#highlight-the-toc-link-to-the-current-heading) I have an example of how to highlight the table of contents link that corresponds to the heading that is currently visible, by creating a React hook and a React component
 
 ## examples
 
@@ -182,34 +182,34 @@ then create an mdx document, for example `app/articles/page.mdx` and add some co
 ```
 
 > [!NOTE]  
-> you can put the toc wherever you want (also inside of an html element, a blockquote or a list item) and you can change the placeholder via the plugin options if you prefer some other string instead of the default one, the placeholder has to be alone in its paragraph (with an empty line before and after it), if a document has several placeholders then each one gets replaced by a toc
+> you can put the toc wherever you want (also inside of an html element, a blockquote or a list item) and you can change the placeholder via the plugin options if you prefer some other string instead of the default one, the placeholder has to be alone in its paragraph (with an empty line before and after it), if a document has several placeholders then each one gets replaced by a toc, and if a document has no headings then the placeholder gets removed (there is no toc to display)
 
-the result will look like this:
+the html of the page will then look like this (the IDs of the headings got added by rehype-slug):
 
-```md
+```html
 <article>
-
-# Hello World!
-
-## foo
-
-## bar
-
-### baz
-
-<aside id="myCustomId" class="myFirstCssClass mySecondCssClass">
-
-<nav aria-label="table of contents">
-
-*   [Hello World!](#hello-world)
-    *   [foo](#foo)
-    *   [bar](#bar)
-        *   [baz](#baz)
-
-</nav>
-
-</aside>
-
+    <h1 id="hello-world">Hello World!</h1>
+    <h2 id="foo">foo</h2>
+    <h2 id="bar">bar</h2>
+    <h3 id="baz">baz</h3>
+    <aside id="myCustomId" class="myFirstCssClass mySecondCssClass">
+        <nav aria-label="table of contents">
+            <ul>
+                <li>
+                    <a href="#hello-world">Hello World!</a>
+                    <ul>
+                        <li><a href="#foo">foo</a></li>
+                        <li>
+                            <a href="#bar">bar</a>
+                            <ul>
+                                <li><a href="#baz">baz</a></li>
+                            </ul>
+                        </li>
+                    </ul>
+                </li>
+            </ul>
+        </nav>
+    </aside>
 </article>
 ```
 
@@ -266,6 +266,7 @@ version 3 has no new options and no options got removed, for most projects the u
 * **links that were broken now work**: the IDs of the links are the same as the ones of rehype-slug (see [IDs of the headings](#ids-of-the-headings)), in version 2 the link of a heading was wrong if a heading with the same text got excluded by `minDepth` or `maxDepth`, if the heading had an image, inline html, an MDX expression or a footnote, or if the heading already had an ID
 * **placeholders**: a placeholder inside of a blockquote or a list item now gets replaced (version 2 ignored it), and if a document has several placeholders then all of them get replaced (version 2 only replaced one), if you want to display the placeholder as text, write it as inline code (`` `%toc%` ``)
 * a paragraph only is a placeholder if it has no other content, version 2 also replaced a paragraph like `%toc%**some text**` (and its text got lost)
+* if a document has no headings (or no headings between `minDepth` and `maxDepth`) then the placeholder gets removed, in version 2 the text `%toc%` stayed on the page
 * **attributes**: numbers now work (`tabindex: 0`, in version 2 the value was empty), with MDX the values do not get escaped a second time anymore (`'aria-label': 'Q&A'` was displayed as `Q&amp;A`), the types allow `null` and `undefined`
 * an option that is `undefined` now uses its default value (in version 2 it could disable the toc)
 * `processSync()` now works (the plugin is not async anymore)
@@ -296,6 +297,32 @@ If you have an idea to improve this project please use the ["NEW Feature Request
 PRs are welcome 😉
 
 To get started, please check out the [CONTRIBUTING.md](CONTRIBUTING.md) guide of this project
+
+## note to self: publish package on npmjs.com
+
+login to npmjs.com (`npm whoami` tells you if you are already logged in)
+
+`npm login`
+
+!!! before using the next commands ensure the version of your package in the package.json has been updated
+
+do a dry run first, it publishes nothing, it prints the name, the version, the tag and the files of the package
+
+`npm publish --dry-run`
+
+publish a new version on npmjs
+
+`npm publish`
+
+a beta version (for example 3.0.0-beta.0) has to be published with the beta tag, without the tag it would become the version that `npm i remark-table-of-contents` installs
+
+`npm publish --dry-run --tag beta`
+
+`npm publish --tag beta`
+
+then verify the tags, `latest` has to be the stable version (npm needs a few minutes until it shows a new version)
+
+`npm view remark-table-of-contents dist-tags`
 
 ## license
 

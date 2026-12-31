@@ -1,6 +1,6 @@
 {
     "name": "remark-table-of-contents",
-    "version": "3.0.0-beta.0",
+    "version": "3.0.0-beta.1",
     "description": "remark plugin to generate a table of contents (toc) which can be inserted in mdx via a placeholder or you use the output",
     "main": "./dist/index.js",
     "scripts": {
@@ -49,18 +49,18 @@
         "@types/mdast": "^4.0.4",
         "escape-goat": "^4.0.0",
         "github-slugger": "^2.0.0",
-        "unified": "^11.0.5",
+        "unified": "^11.0.6",
         "unist-util-visit": "^5.2.0"
     },
     "devDependencies": {
         "@eslint/js": "10.0.1",
-        "@mdx-js/mdx": "3.1.1",
-        "@stylistic/eslint-plugin": "6.1.0",
+        "@mdx-js/mdx": "3.2.0",
+        "@stylistic/eslint-plugin": "6.1.2",
         "@types/node": "26.6.12",
         "c8": "12.0.0",
         "esbuild": "0.28.2",
         "eslint": "10.17.0",
-        "globals": "17.15.0",
+        "globals": "17.15.1",
         "jiti": "2.7.0",
         "mdast-util-mdx-jsx": "3.2.2",
         "mdast-util-to-hast": "13.2.2",
@@ -72,12 +72,12 @@
         "rehype-stringify": "10.0.1",
         "remark": "15.0.1",
         "remark-gfm": "4.0.1",
-        "remark-mdx": "3.1.1",
+        "remark-mdx": "3.2.0",
         "remark-parse": "11.0.0",
         "remark-rehype": "11.1.2",
         "remark-stringify": "11.0.0",
         "typescript": "6.0.3",
-        "typescript-eslint": "8.76.0"
+        "typescript-eslint": "8.79.0"
     },
     "funding": {
         "url": "https://github.com/sponsors/chrisweb"
