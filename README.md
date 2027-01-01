@@ -267,19 +267,19 @@ This plugin creates the links of the table of contents, but it does not add IDs 
 
 ## Migrating from v2 to v3
 
-Version 3 has no new options and no options got removed. For most projects the update needs no changes, but here is what is different:
+Version 3 has no new options and no options got removed. For most projects the update needs no changes, but here is what is different. Each change has a ticket that explains the context, how to reproduce it and what it means for your project:
 
-- **Default export**: the plugin now has a default export (the named export `remarkTableOfContents` is still there), so that tools which load plugins by their name can use it, like next.js with Turbopack. If you have a wrapper file that only exists to re-export the plugin as default, then you can remove it (see [Next.js and MDX](#nextjs-and-mdx)).
-- **Links that were broken now work**: the IDs of the links are the same as the ones of rehype-slug (see [IDs of the headings](#ids-of-the-headings)). In version 2 the link of a heading was wrong if a heading with the same text got excluded by `minDepth` or `maxDepth`, if the heading had an image, inline html, an MDX expression or a footnote, or if the heading already had an ID.
-- **Placeholders**: a placeholder inside of a blockquote or a list item now gets replaced (version 2 ignored it), and if a document has several placeholders then all of them get replaced (version 2 only replaced one). To display the placeholder as text, write it as inline code (`` `%toc%` ``).
-- A paragraph only is a placeholder if it has no other content. Version 2 also replaced a paragraph like `%toc%**some text**`, and its text got lost.
-- If a document has no headings (or no headings between `minDepth` and `maxDepth`), then the placeholder gets removed. In version 2 the text `%toc%` stayed on the page.
-- **Attributes**: numbers now work (`'data-level': 2`, in version 2 the value was empty). With MDX the values do not get escaped a second time anymore (`'aria-label': 'Q&A'` was displayed as `Q&amp;A`). The types allow `null` and `undefined`.
-- An option that is `undefined` now uses its default value (in version 2 it could disable the table of contents).
-- `processSync()` now works, the plugin is not async anymore.
-- **TypeScript**: `use(remarkTableOfContents, options)` now checks the types of the options. With the types of version 2 it was an error to pass options.
-- The tree that the plugin creates has no circular references anymore (the lists of the table of contents had a `parent` property), which means that `JSON.stringify()` works.
-- The package has an `exports` field: only `remark-table-of-contents` itself can be imported, not files inside of the package. And it has fewer dependencies, 5 instead of 10.
+- **Default export**: the plugin now has a default export (the named export `remarkTableOfContents` is still there), so that tools which load plugins by their name can use it, like next.js with Turbopack. If you have a wrapper file that only exists to re-export the plugin as default, then you can remove it (see [Next.js and MDX](#nextjs-and-mdx)). ([#15](https://github.com/chrisweb/remark-table-of-contents/issues/15))
+- **Links that were broken now work**: the IDs of the links are the same as the ones of rehype-slug (see [IDs of the headings](#ids-of-the-headings)). In version 2 the link of a heading was wrong if a heading with the same text got excluded by `minDepth` or `maxDepth`, if the heading had an image, inline html, an MDX expression or a footnote, or if the heading already had an ID. ([#11](https://github.com/chrisweb/remark-table-of-contents/issues/11))
+- **Placeholders**: a placeholder inside of a blockquote or a list item now gets replaced (version 2 ignored it), and if a document has several placeholders then all of them get replaced (version 2 only replaced one). To display the placeholder as text, write it as inline code (`` `%toc%` ``). ([#12](https://github.com/chrisweb/remark-table-of-contents/issues/12))
+- A paragraph only is a placeholder if it has no other content. Version 2 also replaced a paragraph like `%toc%**some text**`, and its text got lost. ([#12](https://github.com/chrisweb/remark-table-of-contents/issues/12))
+- If a document has no headings (or no headings between `minDepth` and `maxDepth`), then the placeholder gets removed. In version 2 the text `%toc%` stayed on the page. ([#12](https://github.com/chrisweb/remark-table-of-contents/issues/12))
+- **Attributes**: numbers now work (`'data-level': 2`, in version 2 the value was empty). With MDX the values do not get escaped a second time anymore (`'aria-label': 'Q&A'` was displayed as `Q&amp;A`). The types allow `null` and `undefined`. ([#13](https://github.com/chrisweb/remark-table-of-contents/issues/13))
+- An option that is `undefined` now uses its default value (in version 2 it could disable the table of contents). ([#14](https://github.com/chrisweb/remark-table-of-contents/issues/14))
+- `processSync()` now works, the plugin is not async anymore. ([#14](https://github.com/chrisweb/remark-table-of-contents/issues/14))
+- **TypeScript**: `use(remarkTableOfContents, options)` now checks the types of the options. With the types of version 2 it was an error to pass options. ([#14](https://github.com/chrisweb/remark-table-of-contents/issues/14))
+- The tree that the plugin creates has no circular references anymore (the lists of the table of contents had a `parent` property), which means that `JSON.stringify()` works. ([#14](https://github.com/chrisweb/remark-table-of-contents/issues/14))
+- The package has an `exports` field: only `remark-table-of-contents` itself can be imported, not files inside of the package ([#15](https://github.com/chrisweb/remark-table-of-contents/issues/15)). And it has fewer dependencies, 5 instead of 10.
 
 ## TODOs
 
