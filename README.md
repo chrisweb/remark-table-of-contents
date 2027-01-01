@@ -255,7 +255,7 @@ This plugin creates the links of the table of contents, but it does not add IDs 
 - If another plugin sets an ID for a heading (in `data.hProperties.id`, plugins that add support for custom heading IDs do this) and it runs before this plugin, then the link uses that ID.
 
 > [!NOTE]  
-> Headings that are written as html or JSX (`<h2>title</h2>`) are not in the table of contents, only markdown headings are.
+> Headings that are written as html or JSX (`<h2>title</h2>`) are not in the table of contents, only markdown headings are. Adding them is an idea for a future version ([#19](https://github.com/chrisweb/remark-table-of-contents/issues/19)).
 
 ## Examples
 
@@ -280,12 +280,6 @@ Version 3 has no new options and no options got removed. For most projects the u
 - **TypeScript**: `use(remarkTableOfContents, options)` now checks the types of the options. With the types of version 2 it was an error to pass options. ([#14](https://github.com/chrisweb/remark-table-of-contents/issues/14))
 - The tree that the plugin creates has no circular references anymore (the lists of the table of contents had a `parent` property), which means that `JSON.stringify()` works. ([#14](https://github.com/chrisweb/remark-table-of-contents/issues/14))
 - The package has an `exports` field: only `remark-table-of-contents` itself can be imported, not files inside of the package ([#15](https://github.com/chrisweb/remark-table-of-contents/issues/15)). And it has fewer dependencies, 5 instead of 10.
-
-## TODOs
-
-- also search for h1-h6 (jsx) if the mode is mdx
-- would it be possible to autodetect if content is pure markdown or MDX instead of having an option the user needs to set manually if it is not mdx
-- should we add an option to disable the internal use of github slugger for users that don't want it
 
 ## Development
 
@@ -314,6 +308,8 @@ See the [releases page on GitHub](https://github.com/chrisweb/remark-table-of-co
 If you find a bug, please open an issue on the [issues page](https://github.com/chrisweb/remark-table-of-contents/issues). Describe what you encountered as well as you can, and if possible add the markdown or MDX content and the code that you used. I or a contributor will look into it asap.
 
 If you have an idea to improve this project, please use the ["NEW Feature Request"](https://github.com/chrisweb/remark-table-of-contents/issues/new/choose) issue template. For any other feedback there are the [discussions](https://github.com/chrisweb/remark-table-of-contents/discussions) of this repository.
+
+The ideas for future versions are tickets too, they have the label [enhancement](https://github.com/chrisweb/remark-table-of-contents/issues?q=is%3Aissue+is%3Aopen+label%3Aenhancement). Comments and votes (👍) on them are welcome.
 
 ## Contributing
 
