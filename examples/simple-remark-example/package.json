@@ -1,7 +1,7 @@
 {
     "name": "simple-markdown-example",
     "version": "0.1.0",
-    "description": "",
+    "description": "example for remark-table-of-contents: a script that uses remark to add a table of contents to a markdown document",
     "main": "index.js",
     "type": "module",
     "scripts": {

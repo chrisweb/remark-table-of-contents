@@ -1,7 +1,7 @@
 {
     "name": "remark-table-of-contents",
     "version": "3.0.0-beta.1",
-    "description": "remark plugin to generate a table of contents (toc) which can be inserted in mdx via a placeholder or you use the output",
+    "description": "remark plugin that creates a table of contents (toc) from the headings of a markdown or MDX document and puts it where a placeholder is",
     "main": "./dist/index.js",
     "scripts": {
         "build": "esbuild ./src/index.ts --format=esm --target=es2022 --outdir=dist && npm run types",
