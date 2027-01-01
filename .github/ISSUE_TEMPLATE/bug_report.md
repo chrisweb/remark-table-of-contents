@@ -1,14 +1,14 @@
 ---
 name: 🐛 Bug Report
 about: Report a reproducible bug or regression
-labels: waiting for assignment
+labels: bug
 ---
 
 <!-- Requirements: PLEASE go through this checklist before opening a new issue -->
 
-* describe expected behavior
-* describe actual behavior
-* describe the steps to reproduce and if applicable add some context info (e.g. I clicked on this and then that happened, I refreshed my browser window and then...)
-* tell us what browser, OS, version you are using (use: https://www.whatsmybrowser.org/)
-* (if applies) can you post any informtion from the developer console of your browser, are there an exceptions, do you see any errors in the Network tab
-* (if possible) a screenshot or make a short video that shows how the problem happend or what the problem is
+* describe the expected behavior
+* describe the actual behavior (the html or the markdown that you get, or the error message)
+* add the markdown or MDX content that shows the problem, as short as possible (you can try it on the demo page: https://chrisweb.github.io/remark-table-of-contents/)
+* add the options of the plugin that you use, and the other remark and rehype plugins of your setup (in the order in which you add them)
+* tell us which version of remark-table-of-contents you use, and what you use it with (next.js, remark, ...) and its version
+* (if applies) tell us if your content is markdown or MDX, and if your project uses Turbopack or webpack

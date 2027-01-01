@@ -1,29 +1,73 @@
-# contributing
+# Contributing
 
-Hello developer, please have a quick look at this contributing guide before starting, you probably already know most of what's in here but it's a quick read and explains a few things that are custom to this project:
+Hello developer, thank you for helping 😊 Please have a quick look at this guide before you start. You probably already know most of what is in here, but it is a quick read and it explains a few things that are specific to this project.
 
-if you wish to contribute to this project, please first open a [ticket in the github issues page of this project](https://github.com/chrisweb/remark-table-of-contents/issues) and explain briefly what fix or improvement you want to provide (remember the github ticket number you will need it for the commit message later on)
+## 1. Open a ticket first
 
-go to the [github page of this project](https://github.com/chrisweb/remark-table-of-contents) and hit the fork button  
+Open a [ticket on the issues page of this project](https://github.com/chrisweb/remark-table-of-contents/issues) and explain briefly what fix or improvement you want to provide. Remember the number of the ticket, you will need it for your commit messages.
 
-clone your fork so that you can edit the code in your local IDE (VSCode):  
+If you are looking for something to work on: the ideas for future versions are the tickets with the label [enhancement](https://github.com/chrisweb/remark-table-of-contents/issues?q=is%3Aissue+is%3Aopen+label%3Aenhancement).
 
-`git clone https://github.com/YOUR_GITHUB_USER/remark-table-of-contents.git`
+## 2. Fork the project and use the beta branch
 
-finally open the project in your IDE (VSCode) and install the dependencies using the `npm i` command
+Go to the [GitHub page of this project](https://github.com/chrisweb/remark-table-of-contents) and hit the fork button. **Uncheck "Copy the `main` branch only"**, because you need the `beta` branch: the next version gets developed there, `main` is the code of the latest stable release.
 
-now your development environment is ready, happy coding 😊
+Clone your fork, switch to the `beta` branch and create a branch for your change:
 
-when you are done coding, please first run the linting command `npm run lint`
+```shell
+git clone https://github.com/YOUR_GITHUB_USER/remark-table-of-contents.git
+cd remark-table-of-contents
+git switch beta
+git switch -c my_change
+```
 
-then if there are no linting errors, create a new build using the `npm run build` command
+Then install the dependencies (you need Node.js 22 or newer):
 
-now finally run the tests using the `npm run test` command (you may have to adapt the tests based on your changes or even add new ones depending on what changes you did), the tests need a coverage of 100%
+```shell
+npm i
+```
 
-if you changed something that could have an impact on the examples, then also run `npm run example-install` (once), `npx playwright install chromium` (once), `npm run test-example` and `npm run test-demo` (the tests of the demo page)
+Now your development environment is ready, happy coding 😊
 
-if the tests are successful, commit your local changes to your fork (if your commit is related to a ticket start your commit message with the "#TICKET_NUMBER", this will "link" the commit to the ticket)  
+## 3. Code and tests
 
-`git commit -m "#TICKET_NUMBER commit message"`
+The plugin is one file, `src/index.ts`. Its tests are in `test/unit`.
 
-now go to the github page of your fork and hit the pull request button to open a pull request from your fork to this projects github repository
+- **A bug fix comes with a test that fails without the fix.** Write the test first, watch it fail, then fix the bug.
+- A new option (or a change of what the plugin does) needs tests, and the README has to explain it.
+- The coverage of the unit tests has to stay at 100%.
+
+## 4. Check your work
+
+```shell
+npm run lint    # the linting
+npm run build   # creates a new build in dist/
+npm test        # build, type check and unit tests
+```
+
+If your change could have an impact on the examples or on the demo page, then also run their tests (they use a real browser):
+
+```shell
+npm run example-install           # once: the dependencies of the examples
+npx playwright install chromium   # once: the browser of Playwright
+npm run test-example              # the remark example and the next.js example
+npm run test-demo                 # the demo page
+```
+
+## 5. Commit your changes
+
+Start your commit message with the number of your ticket, this links the commit to the ticket:
+
+```shell
+git commit -m "#TICKET_NUMBER commit message"
+```
+
+**Commit the files of `dist/` too.** The build is part of the repository, and a check verifies that it matches the source.
+
+## 6. Open a pull request
+
+Push your branch to your fork, then go to the GitHub page of your fork and hit the pull request button.
+
+**Choose `beta` as the base branch** (GitHub suggests `main`). In the description, refer to your ticket with `refs #TICKET_NUMBER`.
+
+GitHub then runs the checks on your pull request: the linting, the tests (with Node.js 22, 24 and 26, on Linux and on Windows), the check of `dist/`, and the tests of the examples and of the demo page.
